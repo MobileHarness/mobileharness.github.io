@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-打开终端显示的地址，页面路径为 `/MobileHarness-site/`。
+打开终端显示的地址，首页路径为 `/`。
 
 ```sh
 npm run check         # Astro 与 TypeScript 检查
@@ -42,15 +42,15 @@ docs/            实施计划与验证记录
 
 ## GitHub Pages
 
-- 网站仓库：`git@github.com:devilyouwei/MobileHarness-site.git`
+- 网站仓库：`git@github.com:MobileHarness/mobileharness.github.io.git`
 - 应用源码：<https://github.com/devilyouwei/MobileHarness>
-- 站点地址：<https://devilyouwei.github.io/MobileHarness-site/>
+- 站点地址：<https://mobileharness.github.io/>
 
 首次部署前，在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 
 工作流在 Pull Request 时执行安装、类型检查、格式检查和构建；推送到 `main` 后，在检查通过时上传 `dist/` 并部署。也可以手动触发。部署失败由 GitHub Actions 报告，不跳过检查。
 
-`astro.config.mjs` 维护域名与 `/MobileHarness-site` 基础路径。本站链接和公共资源使用 `import.meta.env.BASE_URL`，避免使用忽略项目子路径的根绝对路径。更换仓库名或绑定自定义域名时同步修改配置。
+`astro.config.mjs` 设置站点域名并使用 Astro 默认的根路径 `/`。Astro 依据该基础路径生成 CSS 和 JavaScript 地址。站内链接、媒体和 favicon 使用 `src/content.ts` 从 `import.meta.env.BASE_URL` 归一化得到的路径前缀。
 
 站点资源仅包含可公开分发的素材，不放凭据、模型权重或私人媒体。依赖精确版本及 `package-lock.json` 纳入版本控制，`dist/`、`.astro/` 和 `node_modules/` 不提交。
 

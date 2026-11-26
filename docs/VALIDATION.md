@@ -70,3 +70,9 @@ Reduced homepage title and subtitle sizing and italicized the homepage subtitle.
 ## Eyes favicon — 2026-11-19
 
 Generated transparent 64×64 PNG and 16/32/48/64px ICO from the existing eyes PNG, preserving aspect ratio. Verified transparent corners. Shared layout uses project-base-aware icon links; removed the old SVG. Formatting and production build passed. Browser favicon caching and live publication have not been verified for this change.
+
+## GitHub Pages root deployment — 2026-11-26
+
+- Before the fix, the public homepage returned HTTP 200 but linked to CSS and JavaScript under `/MobileHarness-site/`. The sampled CSS and JavaScript returned HTTP 404 at those URLs, while the same CSS returned HTTP 200 at the domain root.
+- `npm ci`, `npm run check`, `npm run format:check` and `npm run build` passed. Astro reported zero errors, warnings or hints.
+- Checked the seven generated pages and 33 distinct internal URLs, including CSS, JavaScript, favicons and media. All resolved in the build output, and each page used the new domain in its canonical and Open Graph URLs.

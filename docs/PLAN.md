@@ -56,3 +56,9 @@ Reduce homepage heading and subtitle sizes across breakpoints, and italicize the
 ## Eyes favicon
 
 Replace the generic letter favicon with the existing transparent eyes emblem. Fit it proportionally onto a transparent square, generate a 64px PNG and a multi-size ICO, update the shared layout using base-aware URLs, and remove the obsolete SVG. Preserve the original logo asset. Verify output dimensions/transparency and build.
+
+## GitHub Pages root deployment
+
+Set the Astro site origin in `astro.config.mjs` to `https://mobileharness.github.io` and use Astro’s default root base for the GitHub Pages organization site. Continue using the existing normalized base for navigation and media, and use it for favicon URLs in `src/layouts/BaseLayout.astro` so the root base produces a single slash. Update the README with the current source repository, deployment URL and local preview path.
+
+Run the repository checks and build. Check every generated page for valid local URLs and canonical metadata, then verify the assets served by GitHub Pages after deployment.
