@@ -62,3 +62,9 @@ Replace the generic letter favicon with the existing transparent eyes emblem. Fi
 Set the Astro site origin in `astro.config.mjs` to `https://mobileharness.github.io` and use Astro’s default root base for the GitHub Pages organization site. Continue using the existing normalized base for navigation and media, and use it for favicon URLs in `src/layouts/BaseLayout.astro` so the root base produces a single slash. Update the README with the current source repository, deployment URL and local preview path.
 
 Run the repository checks and build. Check every generated page for valid local URLs and canonical metadata, then verify the assets served by GitHub Pages after deployment.
+
+## Animated homepage decorations
+
+Place the four supplied transparent GIFs in the open space around the MobileHarness title. In `src/pages/index.astro`, arrange two decorations on each side with staggered positions and subtle tilts. Keep their sizing and placement local to the homepage. Show and request the GIFs only on wide viewports with motion enabled, and keep the decorations out of the accessibility tree.
+
+Update the implemented design in the README. Validate the build and check that all four GIFs load on desktop, the title remains clear, and the mobile and reduced-motion layouts omit the animations.

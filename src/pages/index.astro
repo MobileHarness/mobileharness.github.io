@@ -5,6 +5,14 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import DemoShowcase from '../components/DemoShowcase.astro';
 import { categories, asset, base, citation } from '../content';
+
+const heroAnimations = {
+  rover: 'Animated AI Rover Head Scan.gif',
+  drone: 'Animated Drone Delivering Mobile AI.gif',
+  arm: 'Dancing Mobile AI Robot Arm.gif',
+  robot: 'White Robot Walking Animation.gif',
+};
+
 const diagrams = [
   [
     'perception-cognition-action',
@@ -31,6 +39,14 @@ const diagrams = [
   <SiteHeader />
   <main id="main">
     <section class="hero container">
+      <div class="hero-animations" aria-hidden="true">
+        {Object.entries(heroAnimations).map(([name, filename]) => (
+          <span
+            class={name}
+            style={{ '--animation': `url("${asset(filename)}")` }}
+          />
+        ))}
+      </div>
       <p class="eyebrow">Perception · Cognition · Action</p>
       <h1>
         Mobile<span>Harness</span>
@@ -189,6 +205,67 @@ const diagrams = [
   </main>
   <SiteFooter />
 </BaseLayout>
+<style>
+  .hero-animations {
+    display: none;
+  }
+
+  @media (min-width: 68rem) and (prefers-reduced-motion: no-preference) {
+    .hero {
+      position: relative;
+    }
+
+    .hero-animations {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 38rem 1fr;
+      pointer-events: none;
+    }
+
+    .hero-animations span {
+      grid-row: 1;
+      background: var(--animation) center / contain no-repeat;
+      transform: rotate(var(--tilt));
+    }
+
+    .rover {
+      --tilt: -11deg;
+      grid-column: 1;
+      place-self: end start;
+      width: 53%;
+      aspect-ratio: 312 / 306;
+      margin: 0 0 1.35rem 5%;
+    }
+
+    .drone {
+      --tilt: 9deg;
+      grid-column: 1;
+      place-self: start end;
+      width: 43%;
+      aspect-ratio: 2 / 3;
+      margin: 0.15rem 7% 0 0;
+    }
+
+    .arm {
+      --tilt: 10deg;
+      grid-column: 3;
+      place-self: end start;
+      width: 49%;
+      aspect-ratio: 311 / 315;
+      margin: 0 0 0.7rem 6%;
+    }
+
+    .robot {
+      --tilt: -8deg;
+      grid-column: 3;
+      place-self: start end;
+      width: 42%;
+      aspect-ratio: 2 / 3;
+      margin: 1.7rem 5% 0 0;
+    }
+  }
+</style>
 <script>
   document
     .querySelector('#copy-citation')

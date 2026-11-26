@@ -76,3 +76,9 @@ Generated transparent 64×64 PNG and 16/32/48/64px ICO from the existing eyes PN
 - Before the fix, the public homepage returned HTTP 200 but linked to CSS and JavaScript under `/MobileHarness-site/`. The sampled CSS and JavaScript returned HTTP 404 at those URLs, while the same CSS returned HTTP 200 at the domain root.
 - `npm ci`, `npm run check`, `npm run format:check` and `npm run build` passed. Astro reported zero errors, warnings or hints.
 - Checked the seven generated pages and 33 distinct internal URLs, including CSS, JavaScript, favicons and media. All resolved in the build output, and each page used the new domain in its canonical and Open Graph URLs.
+
+## Animated homepage decorations — 2026-11-26
+
+- Astro type checking, formatting and the static build passed. The build produced all seven pages and packaged all four original GIFs.
+- In the browser at 1346 and 1088 CSS pixels, all four decorations had rotated bounds clear of the title text, with no horizontal overflow. The 1346-pixel preview displayed all four assets. At 390 pixels, the decorations were hidden and no GIF background styles applied.
+- The compiled stylesheet keeps GIF backgrounds inside the wide-screen, reduced-motion-aware media query.
