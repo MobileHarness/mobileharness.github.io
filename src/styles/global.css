@@ -317,15 +317,11 @@ figure {
   gap: var(--gap);
   margin-bottom: var(--group-space);
 }
-.section-heading p {
-  margin: 0;
-}
 .category-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--group-space) var(--gap);
 }
-.category-image,
 .media-card > img,
 .media-open,
 .diagram,
@@ -335,7 +331,6 @@ figure {
 .diagram {
   overflow: clip;
 }
-.category-image,
 .media-card > img,
 .media-open {
   background-image:
@@ -343,7 +338,6 @@ figure {
     linear-gradient(145deg, var(--media-light), var(--wash));
 }
 .category-image {
-  background-color: var(--wash);
   height: 13rem;
   overflow: clip;
   padding: 0.85rem;
@@ -354,7 +348,11 @@ figure {
   object-fit: contain;
 }
 .category-copy {
+  container-type: inline-size;
   padding: 1rem 0 0;
+}
+.category-copy h3 {
+  font-size: clamp(1.125rem, min(8.4cqi, 1rem + 1vw), 1.875rem);
 }
 .category-copy p,
 .media-copy p {

@@ -181,6 +181,13 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
         transparent 42%
       );
   }
+  .loop-field::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: min(18%, 6rem);
+    background: linear-gradient(to bottom, transparent, var(--bg));
+  }
   .firmament {
     position: absolute;
     inset: 0;

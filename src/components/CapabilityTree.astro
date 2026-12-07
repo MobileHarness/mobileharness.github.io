@@ -147,7 +147,12 @@ const rightmost = Math.max(...points.map((point) => point.x));
 const top = Math.min(...points.map((point) => point.y)) - 32;
 const bottom = Math.max(...points.map((point) => point.y)) + 32;
 function centeredViewBox(left: number, right: number, sideRoom: number) {
-  return `${left - sideRoom} ${top} ${right - left + 2 * sideRoom} ${bottom - top}`;
+  const width = right - left + 2 * sideRoom;
+  const height = bottom - top;
+  return {
+    box: `${left - sideRoom} ${top} ${width} ${height}`,
+    heightPerWidth: height / width,
+  };
 }
 const agentX = -285;
 const agentRadius = 30;
@@ -170,6 +175,7 @@ const kindName = {
 <section
   id="capability-tree"
   class="tree-section"
+  style={`--desktop-ratio:${desktopView.heightPerWidth};--phone-ratio:${phoneView.heightPerWidth}`}
   aria-labelledby="tree-heading"
 >
   <div class="theatre">
@@ -199,9 +205,9 @@ const kindName = {
     >
       <svg
         class="tree"
-        viewBox={desktopView}
-        data-desktop-view={desktopView}
-        data-phone-view={phoneView}
+        viewBox={desktopView.box}
+        data-desktop-view={desktopView.box}
+        data-phone-view={phoneView.box}
         role="img"
         aria-label="An Agent loads a path to discover its Actions and observe its States. Highlighted endpoints are callable Actions."
       >
@@ -374,10 +380,13 @@ const kindName = {
 </section>
 <style>
   .tree-section {
-    --tree-min-height: 30rem;
+    --tree-padding: clamp(0.75rem, 1.75vw, 1.75rem);
+    --drawing-height: calc(
+      100vw * var(--desktop-ratio) + 2 * var(--tree-padding)
+    );
     width: 100%;
-    height: max(var(--tree-min-height), 100vh);
-    height: max(var(--tree-min-height), 100dvh);
+    height: clamp(30rem, min(100vh, var(--drawing-height)), 56rem);
+    height: clamp(30rem, min(100dvh, var(--drawing-height)), 56rem);
   }
   .theatre,
   .field {
@@ -386,18 +395,19 @@ const kindName = {
   .theatre {
     position: relative;
     --overlay-inset: clamp(1.2rem, 3vw, 2.6rem);
-    --sky: #09121b;
-    --haze: #112735;
-    --wire: #576e73;
-    --trunk: #789491;
-    --dot: #909b9f;
-    --ink: #edf6f5;
-    --quiet: #a9bec5;
-    --return: #ffc982;
-    --signal: var(--signal-beam);
+    --sky: light-dark(#edf5f8, #09121b);
+    --haze: light-dark(#dceef0, #112735);
+    --wire: light-dark(#839fa7, #576e73);
+    --trunk: light-dark(#597e83, #789491);
+    --dot: light-dark(#67858d, #909b9f);
+    --ink: var(--text);
+    --quiet: var(--muted);
+    --return: light-dark(var(--loop-action), #ffc982);
+    --signal: light-dark(var(--loop-cognition), var(--signal-beam));
     --whitehot: #f4ffef;
-    --rim: #29404a;
-    background: var(--sky);
+    --lit-text: light-dark(#005950, var(--whitehot));
+    --rim: light-dark(#9cb4bc, #29404a);
+    background: var(--bg);
     color: var(--ink);
     overflow: clip;
     isolation: isolate;
@@ -444,11 +454,28 @@ const kindName = {
     outline-color: var(--signal);
   }
   .field {
-    padding-block: clamp(0.75rem, 1.75vw, 1.75rem);
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--tree-padding);
     overflow: clip;
     touch-action: pan-y pinch-zoom;
     user-select: none;
     cursor: grab;
+  }
+  .field::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --fade: min(16%, 6rem);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--fade),
+      black calc(100% - var(--fade)),
+      transparent
+    );
     background:
       radial-gradient(
           circle,
@@ -456,7 +483,8 @@ const kindName = {
           transparent 0.9px
         )
         0 0 / 18px 18px,
-      radial-gradient(ellipse at 38% 54%, var(--haze), transparent 65%);
+      radial-gradient(ellipse at 38% 54%, var(--haze), transparent 65%),
+      var(--sky);
   }
   .field.dragging {
     cursor: grabbing;
@@ -555,7 +583,7 @@ const kindName = {
     stroke-linejoin: round;
   }
   .tree text.selected {
-    fill: var(--whitehot);
+    fill: var(--lit-text);
   }
   .lit .energy,
   .lit .spark,
@@ -698,7 +726,7 @@ const kindName = {
   }
   .tree .caption-member {
     font: 650 20px var(--body);
-    fill: var(--whitehot);
+    fill: var(--lit-text);
   }
   .caption-guide {
     fill: none;
@@ -807,7 +835,12 @@ const kindName = {
   }
   @media (max-width: 640px) {
     .tree-section {
-      --tree-min-height: 22rem;
+      --tree-padding: 1rem;
+      height: clamp(
+        14rem,
+        calc(100vw * var(--phone-ratio) + 2 * var(--tree-padding)),
+        32rem
+      );
     }
     .exchange .agent-content {
       scale: 1.724 1;
@@ -832,10 +865,12 @@ const kindName = {
       font-size: 17px;
     }
   }
-  @media (max-width: 380px) {
-    .tree {
-      padding-block: 1rem;
+  @media (pointer: coarse) and (orientation: landscape) {
+    .tree-section {
+      max-height: 100svh;
     }
+  }
+  @media (max-width: 380px) {
     #tree-heading {
       top: 0.45rem;
       font-size: 1.16rem;
