@@ -9,6 +9,8 @@
   --border: #c9ccc8;
   --wash: #e7eff6;
   --accent: #155aca;
+  --signal-beam: #66ffe1;
+  --cite-icon: color-mix(in srgb, var(--signal-beam) 38%, var(--film));
   --loop-cognition: #08776a;
   --loop-action: #a64a12;
   --gravity-rim: #d5fbff;
@@ -42,6 +44,7 @@
   --border: #434a4e;
   --wash: #142839;
   --accent: #86caff;
+  --cite-icon: var(--signal-beam);
   --loop-cognition: #64e3c6;
   --loop-action: #ffad72;
   --gravity-rim: #d9fffb;
@@ -238,6 +241,33 @@ figure {
 .primary:hover {
   background: var(--accent);
   color: var(--on-accent);
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.hero-actions a {
+  min-height: 44px;
+  padding-inline: 0.9rem;
+  white-space: nowrap;
+}
+.hero-actions .primary {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+.hero-actions .cite {
+  color: var(--text);
+  background: color-mix(in srgb, var(--signal-beam) 22%, var(--surface));
+}
+.hero-actions .cite svg {
+  color: var(--cite-icon);
+}
+@media (max-width: 360px) {
+  .hero-actions a {
+    gap: 0.3rem;
+    padding-inline: 0.35rem;
+    font-size: 0.85rem;
+  }
 }
 .text-link,
 .related-links a {

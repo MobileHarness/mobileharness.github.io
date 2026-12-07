@@ -1,4 +1,5 @@
 ---
+import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -77,6 +78,14 @@ const diagrams = await Promise.all(
             your phone, control peripherals, and even drive a robotic body of
             any shape.
           </p>
+          <div class="hero-actions">
+            <a class="primary" href="#demos">
+              <Icon name="play" /> Explore demos
+            </a>
+            <a class="primary cite" href="#citation">
+              <Icon name="quote" /> Cite this project
+            </a>
+          </div>
         </div>
       </div>
       <DemoShowcase />
