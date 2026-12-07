@@ -14,7 +14,12 @@ const { category } = Astro.props;
 ---
 
 <BaseLayout
-  title={`${category.title} — MobileHarness`}
+  title={`${category.title} Demos for iPhone — MobileHarness`}
+  categoryName={category.title}
+  preview={{
+    file: category.media[0].id + '.webp',
+    alt: category.media[0].description,
+  }}
   description={category.description}
 >
   <SiteHeader />

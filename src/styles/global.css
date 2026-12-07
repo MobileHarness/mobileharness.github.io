@@ -11,6 +11,9 @@
   --accent: #155aca;
   --loop-cognition: #08776a;
   --loop-action: #a64a12;
+  --gravity-rim: #d5fbff;
+  --gravity-mist: #8cbce340;
+  --gravity-afterglow: #8bcfc532;
   --on-accent: #fff;
   --film: #141919;
   --film-text: #f5f8fc;
@@ -41,6 +44,9 @@
   --accent: #86caff;
   --loop-cognition: #64e3c6;
   --loop-action: #ffad72;
+  --gravity-rim: #d9fffb;
+  --gravity-mist: #29619b49;
+  --gravity-afterglow: #18545345;
   --on-accent: #111c33;
 }
 * {

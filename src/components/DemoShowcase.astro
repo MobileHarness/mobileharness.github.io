@@ -55,12 +55,18 @@ const robots = [
     object-fit: contain;
   }
   .drone {
-    inset: 4% 10% 61% 46%;
+    inset: 0 12% auto 50%;
+    aspect-ratio: 256 / 220;
     transform: rotate(17deg);
   }
   .rover {
     inset: 20% 57% 43% 3%;
     transform: rotate(-12deg);
+  }
+  @media (min-width: 761px) and (max-width: 1100px) {
+    .rover {
+      translate: 0 1.5rem;
+    }
   }
   .arm {
     inset: 62% 36% 4% 17%;

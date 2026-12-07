@@ -1,4 +1,6 @@
 ---
+import { asset } from '../content';
+
 // Shift successive bends out of phase so a crest travels along the ribbon.
 function strand(lane: number, phase: number, amplitude: number) {
   const bend = (base: number, position: number) =>
@@ -8,6 +10,14 @@ function strand(lane: number, phase: number, amplitude: number) {
     S 860 ${bend(520 + lane * 12, 3.6)}, 1020 ${bend(356 + lane * 5, 4.5)}
     S 1180 ${bend(80 + lane * 8, 5.2)}, 1260 ${bend(125 + lane * 3, 5.8)}`;
 }
+// Fixed sky positions keep the composition stable on resize and reload.
+const dustLayers = [29, 17].map((count, layer) =>
+  Array.from({ length: count }, (_, i) => ({
+    x: `${(i * 47 + i * i * 3 + layer * 29 + 7) % 101}%`,
+    y: `${(i * 23 + i * i * 7 + layer * 13 + 5) % 97}%`,
+    radius: layer ? 1.25 : 0.8,
+  })),
+);
 const beat = 1.3;
 const orbit = { x: 106, y: 79, rx: 88, ry: 43, tilt: -12 };
 const tilt = (orbit.tilt * Math.PI) / 180;
@@ -25,6 +35,15 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
 ---
 
 <div class="loop-field" style={`--cycle:${beat * stages.length}s`}>
+  <svg class="firmament" aria-hidden="true">
+    {dustLayers.map((layer) => (
+      <g class="dust">
+        {layer.map(({ x, y, radius }) => (
+          <circle cx={x} cy={y} r={radius} />
+        ))}
+      </g>
+    ))}
+  </svg>
   <svg
     class="ambient"
     aria-hidden="true"
@@ -60,6 +79,9 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
         <stop class="tint" stop-opacity=".46" />
         <stop class="tint" offset="1" stop-opacity="0" />
       </radialGradient>
+      <clipPath id="earth-limb">
+        <circle r="22" />
+      </clipPath>
       <linearGradient
         id="field-ink"
         x1="0"
@@ -81,6 +103,23 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
         ry="91"
         fill="url(#loop-glow)"
       />
+      <g transform={`translate(${orbit.x} ${orbit.y}) rotate(${orbit.tilt})`}>
+        <g class="gravity-contours">
+          <ellipse rx="121" ry="56" />
+          <ellipse rx="130" ry="61" />
+          <ellipse rx="143" ry="68" />
+        </g>
+        <circle r="33" fill="url(#loop-glow)" />
+        <image
+          href={asset('blue-marble-west.jpg')}
+          x="-22"
+          y="-22"
+          width="44"
+          height="44"
+          clip-path="url(#earth-limb)"
+        />
+        <circle class="atmosphere" r="22" />
+      </g>
       <g
         transform={`translate(${orbit.x} ${orbit.y}) rotate(${orbit.tilt}) scale(1 ${orbit.ry / orbit.rx})`}
       >
@@ -134,12 +173,45 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     transform: translateZ(0);
     pointer-events: none;
     overflow: clip;
+    background:
+      radial-gradient(ellipse at 61% 39%, var(--gravity-mist), transparent 45%),
+      radial-gradient(
+        ellipse at 87% 72%,
+        var(--gravity-afterglow),
+        transparent 42%
+      );
+  }
+  .firmament {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--accent);
+    opacity: 0.45;
+  }
+  .gravity-contours {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 0.5;
+    opacity: 0.19;
+  }
+  .gravity-contours ellipse:nth-child(2) {
+    opacity: 0.65;
+  }
+  .gravity-contours ellipse:last-child {
+    opacity: 0.34;
+  }
+  .atmosphere {
+    fill: none;
+    stroke: var(--gravity-rim);
+    stroke-width: 0.65;
+    opacity: 0.65;
   }
   .feedback-loop {
     position: absolute;
-    left: calc(var(--page-gutter) + min(38%, 29rem));
-    top: 15%;
-    width: min(26%, 20rem);
+    left: calc(var(--page-gutter) + min(43%, 32rem));
+    top: 10%;
+    width: min(24%, 18.5rem);
     height: auto;
     overflow: visible;
   }
@@ -155,6 +227,12 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
       right: var(--page-gutter);
       top: clamp(2rem, 4vw, 4rem);
       width: 35%;
+    }
+  }
+  @media (max-width: 360px) {
+    .feedback-loop {
+      width: 29%;
+      right: 0.5rem;
     }
   }
   .field-halo {
@@ -208,6 +286,32 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     font: 550 13px var(--body);
   }
   @media (prefers-reduced-motion: no-preference) {
+    .dust {
+      animation: cosmic-drift 22s ease-in-out infinite alternate;
+    }
+    .dust + .dust {
+      animation-duration: 16s;
+      animation-direction: alternate-reverse;
+    }
+    @keyframes cosmic-drift {
+      from {
+        transform: translate(-5px, 2px);
+      }
+      to {
+        transform: translate(8px, -5px);
+      }
+    }
+    .gravity-contours {
+      animation: gravity-swell 9s ease-in-out infinite alternate;
+    }
+    @keyframes gravity-swell {
+      from {
+        transform: scale(0.95, 0.9);
+      }
+      to {
+        transform: scale(1.08, 1.12);
+      }
+    }
     .wave {
       animation: ribbon-current 9s linear infinite;
     }
