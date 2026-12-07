@@ -1,193 +1,324 @@
 ---
-const stages = [
-  { name: 'Perception', x: 106, y: 36, labelY: 15 },
-  { name: 'Cognition', x: 39, y: 116, labelY: 145 },
-  { name: 'Action', x: 173, y: 116, labelY: 145 },
-];
 const beat = 1.3;
+const orbit = { x: 106, y: 79, rx: 88, ry: 43, tilt: -12 };
+const tilt = (orbit.tilt * Math.PI) / 180;
+const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
+  const angle = ((-90 - i * 120) * Math.PI) / 180;
+  const x = orbit.rx * Math.cos(angle);
+  const y = orbit.ry * Math.sin(angle);
+  return {
+    name,
+    x: orbit.x + x * Math.cos(tilt) - y * Math.sin(tilt),
+    y: orbit.y + x * Math.sin(tilt) + y * Math.cos(tilt),
+    labelOffset: i === 0 ? -14 : 21,
+  };
+});
 ---
 
-<svg
-  class="feedback-loop"
-  viewBox="0 0 212 158"
-  role="img"
-  aria-labelledby="loop-title"
-  style={`--cycle:${beat * stages.length}s`}
->
-  <title id="loop-title">Perception leads to Cognition, then Action, then back to Perception.</title>
-  <defs>
-    <linearGradient id="loop-tail">
-      <stop class="tint" stop-opacity="0" />
-      <stop class="tint" offset=".7" stop-opacity=".5" />
-      <stop class="tint" offset="1" />
-    </linearGradient>
-    <radialGradient id="loop-glow">
-      <stop class="tint" stop-opacity=".46" />
-      <stop class="tint" offset="1" stop-opacity="0" />
-    </radialGradient>
-  </defs>
-  {stages.map((stage, i) => {
-    const next = stages[(i + 1) % stages.length];
-    const dx = next.x - stage.x,
-      dy = next.y - stage.y;
-    const length = Math.hypot(dx, dy);
-    return (
-      <g
-        transform={`translate(${stage.x} ${stage.y}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`}
-        style={`--distance:${length}px;--phase:${(i - stages.length) * beat}s`}
+<div class="loop-field" style={`--cycle:${beat * stages.length}s`}>
+  <svg
+    class="ambient"
+    aria-hidden="true"
+    viewBox="0 0 1200 600"
+    preserveAspectRatio="none"
+  >
+    {Array.from({ length: 14 }, (_, i) => {
+      const lane = i - 6.5;
+      const path = `M -60 ${378 + lane * 3} C 190 ${530 + lane * 5}, 360 ${330 - lane * 6}, 555 ${200 + lane * 2} S 860 ${520 + lane * 12}, 1020 ${356 + lane * 5} S 1180 ${80 + lane * 8}, 1260 ${125 + lane * 3}`;
+      return (
+        <g class="stream" style={`--lag:${-i * 0.32}s`}>
+          <path class="wave" d={path} vector-effect="non-scaling-stroke" />
+          {i % 4 === 0 && <path class="glint" d={path} pathLength="1000" />}
+        </g>
+      );
+    })}
+  </svg>
+  <svg
+    class="feedback-loop"
+    viewBox="0 0 212 158"
+    role="img"
+    aria-labelledby="loop-title"
+  >
+    <title id="loop-title">Perception leads to Cognition, then Action, then back to Perception.</title>
+    <defs>
+      <radialGradient id="loop-glow">
+        <stop class="tint" stop-opacity=".46" />
+        <stop class="tint" offset="1" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient
+        id="field-ink"
+        x1="0"
+        x2="1"
+        gradientUnits="objectBoundingBox"
       >
-        <path class="track" d={`M0 0 H${length}`} />
-        <svg width={length} height="18" y="-9" overflow="hidden">
-          <g class="packet">
-            <path
-              fill="url(#loop-tail)"
-              d="M-33 9 Q-14 8 -1 7 Q2 9 -1 11 Q-14 10 -33 9Z"
+        <stop class="tint" stop-opacity="0" />
+        <stop class="tint" offset=".52" stop-opacity=".32" />
+        <stop class="tint" offset=".82" stop-opacity=".65" />
+        <stop class="tint" offset="1" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <g aria-hidden="true">
+      <ellipse
+        class="field-halo"
+        cx="104"
+        cy="80"
+        rx="124"
+        ry="91"
+        fill="url(#loop-glow)"
+      />
+      <g
+        transform={`translate(${orbit.x} ${orbit.y}) rotate(${orbit.tilt}) scale(1 ${orbit.ry / orbit.rx})`}
+      >
+        <circle class="orbit-line" r={orbit.rx} />
+        <circle class="orbit-line inner" r={orbit.rx - 5} />
+        <g class="traveller">
+          {[5, 4, 3, 2, 1, 0].map((i) => (
+            <circle
+              cx={orbit.rx}
+              r={3.6 - i * 0.48}
+              opacity={1 - i * 0.14}
+              transform={`rotate(${i * 2.8})`}
             />
-            <circle cx="0" cy="9" r="8" fill="url(#loop-glow)" />
-            <circle class="light" cy="9" r="2.8" />
-          </g>
-        </svg>
-      </g>
-    );
-  })}
-  {stages.map((stage, i) => (
-    <g style={`--phase:${(i - stages.length) * beat}s`}>
-      <g transform={`translate(${stage.x} ${stage.y})`}>
-        <circle class="aura" r="15" fill="url(#loop-glow)" />
-        <circle class="ripple" r="6" />
-        <g class="station">
-          <circle class="rim" r="5.4" />
-          <circle class="core" r="2.4" />
+          ))}
         </g>
       </g>
-      <text x={stage.x} y={stage.labelY}>
-        {stage.name}
-      </text>
     </g>
-  ))}
-</svg>
+    {stages.map((stage, i) => (
+      <g
+        class={stage.name.toLowerCase()}
+        transform={`translate(${stage.x} ${stage.y})`}
+        style={`--phase:${(i - stages.length) * beat}s`}
+      >
+        <circle class="marker" r="3.3" />
+        {i === 0 && <circle class="response" r="6" />}
+        {i === 1 && (
+          <path
+            class="response"
+            d="M-8 -3 V-7 H-4 M4 -7 H8 V-3 M8 3 V7 H4 M-4 7 H-8 V3"
+          />
+        )}
+        {i === 2 && (
+          <path
+            class="response"
+            d="M6 0 H11 M3 5 l2.5 4.3 M-3 5 l-2.5 4.3 M-6 0 H-11 M-3 -5 l-2.5 -4.3 M3 -5 l2.5 -4.3"
+          />
+        )}
+        <g transform={`translate(0 ${stage.labelOffset})`}>
+          <text>{stage.name}</text>
+        </g>
+      </g>
+    ))}
+  </svg>
+</div>
 <style>
+  .loop-field {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: clip;
+  }
   .feedback-loop {
-    display: block;
-    width: 100%;
-    max-width: 15rem;
+    position: absolute;
+    left: calc(var(--page-gutter) + min(38%, 29rem));
+    top: 15%;
+    width: min(26%, 20rem);
     height: auto;
     overflow: visible;
   }
-  .track {
+  .ambient {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .glint {
     fill: none;
-    stroke: var(--border);
-    stroke-width: 1.5;
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-width: 2;
+    stroke-dasharray: 2 998;
+    opacity: 0;
+  }
+  @media (max-width: 760px) {
+    .feedback-loop {
+      left: auto;
+      right: var(--page-gutter);
+      top: clamp(2rem, 4vw, 4rem);
+      width: 35%;
+    }
+  }
+  .field-halo {
+    opacity: 0.24;
+  }
+  .wave {
+    fill: none;
+    stroke: url(#field-ink);
+    stroke-width: 0.72;
+    opacity: 0.42;
+  }
+  .orbit-line {
+    fill: none;
+    stroke: var(--accent);
+    opacity: 0.29;
+    stroke-width: 0.85;
+    stroke-dasharray: 47 9 2 6;
+  }
+  .orbit-line.inner {
+    stroke-dasharray: 1 7;
+  }
+  .perception {
+    --stage: var(--accent);
+  }
+  .cognition {
+    --stage: var(--loop-cognition);
+  }
+  .action {
+    --stage: var(--loop-action);
   }
   .tint {
     stop-color: var(--accent);
   }
-  .rim,
-  .ripple {
-    stroke: var(--accent);
-    stroke-width: 1.2;
-  }
-  .rim {
+  .marker {
+    stroke: var(--stage);
     fill: var(--bg);
+    stroke-width: 1.6;
   }
-  .core,
-  .light {
-    fill: var(--accent);
-  }
-  .ripple {
+  .response {
+    stroke: var(--stage);
     fill: none;
+    stroke-width: 1.4;
+    opacity: 0;
+  }
+  .traveller {
+    display: none;
   }
   text {
     fill: var(--text);
     text-anchor: middle;
-    font: 500 16px var(--body);
-  }
-  .packet,
-  .aura,
-  .ripple {
-    opacity: 0;
+    font: 550 13px var(--body);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .packet,
-    .aura,
-    .ripple,
-    .station {
-      animation-duration: var(--cycle);
-      animation-delay: var(--phase);
-      animation-iteration-count: infinite;
+    .stream {
+      animation: tide calc(var(--cycle) * 2) ease-in-out var(--lag) infinite
+        alternate;
     }
-    .packet {
-      animation-name: flow;
-      animation-timing-function: cubic-bezier(0.42, 0, 0.36, 1);
+    .glint {
+      opacity: 0.55;
+      animation: transit calc(var(--cycle) * 2) linear var(--lag) infinite;
     }
-    .station {
-      animation-name: receive;
-    }
-    .aura {
-      animation-name: bloom;
-    }
-    .ripple {
-      animation-name: echo;
-    }
-    @keyframes flow {
-      0%,
-      8% {
-        opacity: 0;
-        transform: translateX(0);
+    @keyframes transit {
+      to {
+        stroke-dashoffset: -1000;
       }
-      11% {
-        opacity: 1;
+    }
+    .field-halo {
+      animation: breathe var(--cycle) ease-in-out infinite;
+    }
+    @keyframes tide {
+      from {
+        transform: translateY(-3px);
+        opacity: 0.24;
+      }
+      to {
+        transform: translateY(4px);
+        opacity: 0.6;
+      }
+    }
+    @keyframes breathe {
+      50% {
+        opacity: 0.48;
+      }
+    }
+    .traveller {
+      display: inline;
+      animation:
+        feedback-orbit-travel var(--cycle) linear infinite,
+        signal-color var(--cycle) linear infinite;
+    }
+    text,
+    .response {
+      animation: label-hit var(--cycle) ease-out var(--phase) infinite;
+    }
+    .perception .response {
+      animation-name: radar;
+    }
+    .cognition .response {
+      animation-name: focus-lock;
+    }
+    .action .response {
+      animation-name: burst;
+    }
+    @keyframes feedback-orbit-travel {
+      from {
+        transform: rotate(-90deg);
+      }
+      to {
+        transform: rotate(-450deg);
+      }
+    }
+    @keyframes signal-color {
+      0%,
+      100% {
+        fill: var(--accent);
       }
       33.333% {
-        opacity: 1;
-        transform: translateX(var(--distance));
+        fill: var(--loop-cognition);
       }
-      36%,
-      100% {
-        opacity: 0;
-        transform: translateX(var(--distance));
+      66.667% {
+        fill: var(--loop-action);
       }
     }
-    @keyframes receive {
+    @keyframes label-hit {
       0%,
+      5% {
+        transform: scale(1.16);
+        fill: var(--stage);
+      }
+      18%,
+      95% {
+        transform: scale(1);
+        fill: var(--text);
+      }
       100% {
-        transform: scale(1);
-      }
-      4% {
-        transform: scale(1.55);
-      }
-      9% {
-        transform: scale(1.15);
-      }
-      15%,
-      96% {
-        transform: scale(1);
+        transform: scale(1.16);
+        fill: var(--stage);
       }
     }
-    @keyframes bloom {
+    @keyframes radar {
       0% {
-        opacity: 0.35;
-      }
-      4% {
         opacity: 1;
+        transform: scale(0.65);
       }
-      17%,
-      96% {
+      20%,
+      100% {
+        opacity: 0;
+        transform: scale(2.4);
+      }
+    }
+    @keyframes focus-lock {
+      0% {
+        opacity: 0.9;
+        transform: rotate(-45deg) scale(1.5);
+      }
+      8% {
+        opacity: 1;
+        transform: rotate(0) scale(0.85);
+      }
+      19%,
+      100% {
         opacity: 0;
       }
     }
-    @keyframes echo {
+    @keyframes burst {
       0% {
-        opacity: 0;
-        transform: scale(1);
+        opacity: 1;
+        transform: scale(0.55);
       }
-      3% {
-        opacity: 0.65;
-      }
-      15%,
+      14%,
       100% {
         opacity: 0;
-        transform: scale(2.65);
+        transform: scale(1.6);
       }
     }
   }

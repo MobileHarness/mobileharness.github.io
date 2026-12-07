@@ -1,74 +1,71 @@
 ---
-import { categories, asset } from '../content';
-const media = categories[0].media[0];
+import { asset, base } from '../content';
+
+const robots = [
+  ['rover', 'Animated AI Rover Head Scan.gif'],
+  ['drone', 'Animated Drone Delivering Mobile AI.gif'],
+  ['arm', 'Dancing Mobile AI Robot Arm.gif'],
+  ['walker', 'White Robot Walking Animation.gif'],
+];
 ---
 
-<figure class="lead-figure">
+<div class="lead-figure">
   <a
-    class="recording lead-recording"
-    href={asset(media.id + '.mp4')}
-    data-video={asset(media.id + '.mp4')}
-    data-title={media.title}
-    aria-label="Play NexArm control recording"
+    class="robot-stage"
+    href={`${base}/demos/robotics/`}
+    aria-label="Explore robotics demos"
   >
-    <img
-      src={asset(media.id + '.webp')}
-      alt={media.description}
-      width="480"
-      height="853"
-      fetchpriority="high"
-    />
-    <video muted playsinline loop preload="none" aria-hidden="true"></video>
+    {robots.map(([name, file]) => (
+      <picture class={name}>
+        <source
+          media="(prefers-reduced-motion: no-preference)"
+          srcset={encodeURI(asset(file))}
+        />
+        <img src={asset(name + '-still.png')} alt="" />
+      </picture>
+    ))}
   </a>
-</figure>
-<script>
-  const figure = document.querySelector<HTMLElement>('.lead-figure')!;
-  const link = figure.querySelector('a')!;
-  const preview = figure.querySelector('video')!;
-  const dialog = document.querySelector<HTMLDialogElement>('#media-dialog')!;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let enabled = !reduced.matches;
-  let visible = false;
+  <a class="primary" href="#demos">
+    Explore demos
+  </a>
+</div>
 
-  function sync() {
-    if (!enabled || !visible || document.hidden || dialog.open) {
-      preview.pause();
-      return;
-    }
-    if (!preview.src) preview.src = link.href;
-    preview.play().catch((error: DOMException) => {
-      if (error.name === 'AbortError') return;
-      enabled = false;
-    });
-  }
-
-  preview.addEventListener('playing', () => preview.classList.add('ready'));
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(link);
-  new MutationObserver(sync).observe(dialog, {
-    attributes: true,
-    attributeFilter: ['open'],
-  });
-  document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', () => {
-    enabled = !reduced.matches;
-    sync();
-  });
-</script>
 <style>
-  .lead-recording video {
+  .lead-figure {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: end;
+    gap: 0.75rem;
+  }
+  .robot-stage {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+  }
+  picture {
     position: absolute;
-    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  picture img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: var(--lead-framing);
-    opacity: 0;
-    pointer-events: none;
+    object-fit: contain;
   }
-  .lead-recording video.ready {
-    opacity: 1;
+  .drone {
+    inset: 4% 10% 61% 46%;
+    transform: rotate(17deg);
+  }
+  .rover {
+    inset: 20% 57% 43% 3%;
+    transform: rotate(-12deg);
+  }
+  .arm {
+    inset: 62% 36% 4% 17%;
+    transform: rotate(9deg);
+  }
+  .walker {
+    inset: 42% 3% 21% 65%;
+    transform: rotate(-7deg);
   }
 </style>

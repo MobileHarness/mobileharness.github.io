@@ -62,63 +62,24 @@ const diagrams = await Promise.all(
   <SiteHeader />
   <main id="main">
     <section class="hero container">
+      <FeedbackLoop />
       <div class="hero-copy">
-        <h1>
-          Embodied Agents
-          <br />
-          on Your Phone.
-        </h1>
-        <div class="hero-overview">
-          <FeedbackLoop />
-          <div>
-            <p class="hero-subtitle">
-              MobileHarness connects perception, reasoning and robotic action on
-              an iPhone.
-            </p>
-            <a class="primary" href="#demos">
-              Explore demos
-            </a>
-          </div>
+        <div class="hero-heading">
+          <h1>
+            <span>Embodied Agents</span>
+            <span>on Your Phone.</span>
+          </h1>
         </div>
-        <div class="project-meta">
-          <a href="https://github.com/devilyouwei">Maintained by devilyouwei</a>
-          <a href="#citation">Cite this project</a>
+        <div class="hero-overview">
+          <p class="hero-subtitle">
+            Your phone already sees, hears, speaks, and connects. MobileHarness
+            perceives these inputs and issues Actions to operate software on
+            your phone, control peripherals, and even drive a robotic body of
+            any shape.
+          </p>
         </div>
       </div>
       <DemoShowcase />
-    </section>
-    <section
-      class="abstract container section"
-      aria-labelledby="abstract-title"
-    >
-      <h2 id="abstract-title">Project Abstract</h2>
-      <div>
-        <p class="lead">
-          Your phone already sees, hears, speaks, and connects. MobileHarness
-          brings those capabilities into an agent’s feedback loop.
-        </p>
-        <details>
-          <summary>Read the full abstract</summary>
-          <p>
-            MobileHarness is a smartphone-hosted framework that connects
-            perception, agent reasoning, and action in a native iPhone
-            application. Specialized agents interpret observations and user
-            intent, coordinate through Gateway, and invoke supported software
-            and device operations. Actual outcomes return as feedback to guide
-            subsequent decisions.
-          </p>
-          <p>
-            Tasks preserve goals across turns, while Skills expose the
-            capabilities needed to pursue them. The framework combines voice
-            interaction, visual sensing, content creation and supported NexArm
-            hardware, with explicit configuration and execution boundaries.
-          </p>
-          <p class="caption">
-            This site presents existing examples, not a quantitative evaluation
-            or a claim of general robot autonomy.
-          </p>
-        </details>
-      </div>
     </section>
     <CapabilityTree />
     <section id="demos" class="container section">

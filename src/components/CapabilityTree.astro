@@ -118,14 +118,29 @@ for (const app of apps) {
   }
   placed.push(app);
 }
+// Move each subtree together so its internal spacing survives the longer trunk.
+const trunkExtension = 125;
+for (const point of points) {
+  if (point.depth > 0) point.x += trunkExtension;
+}
 const rightmost = Math.max(...points.map((point) => point.x));
 const top = Math.min(...points.map((point) => point.y)) - 32;
 const bottom = Math.max(...points.map((point) => point.y)) + 32;
 function centeredViewBox(left: number, right: number, sideRoom: number) {
   return `${left - sideRoom} ${top} ${right - left + 2 * sideRoom} ${bottom - top}`;
 }
-const desktopView = centeredViewBox(-141, rightmost, 212);
-const phoneView = centeredViewBox(-119 * 0.58 - 22, rightmost * 0.58, 176);
+const agentX = -285;
+const agentRadius = 30;
+const rootX = positions.get('')!.x;
+const channelMid = (agentX + rootX) / 2;
+const callPath = `M${agentX + 24} 339 Q${channelMid} 314 ${rootX} 355`;
+const resultPath = `M${rootX} 355 Q${channelMid} 396 ${agentX + 24} 371`;
+const desktopView = centeredViewBox(agentX - agentRadius, rightmost, 192);
+const phoneView = centeredViewBox(
+  agentX * 0.58 - agentRadius,
+  rightmost * 0.58,
+  164,
+);
 const kindName = {
   action: 'Action',
   branch: 'Node',
@@ -187,51 +202,47 @@ const kindName = {
           </radialGradient>
         </defs>
         <g class="exchange">
-          <path
-            class="channel"
-            d="M-104 344 Q-35 326 65 355 M65 355 Q-35 386 -104 366"
-          />
-          <path
-            class="packet call"
-            pathLength="1"
-            d="M-104 344 Q-35 326 65 355"
-          />
-          <path
-            class="packet result"
-            pathLength="1"
-            d="M65 355 Q-35 386 -104 366"
-          />
-          <text class="call-label" x="-30" y="328" text-anchor="middle">
+          <path class="channel" d={`${callPath} ${resultPath}`} />
+          <path class="packet call" pathLength="1" d={callPath} />
+          <path class="packet result" pathLength="1" d={resultPath} />
+          <text class="call-label" x={channelMid} y="328" text-anchor="middle">
             Call
           </text>
-          <text class="result-label" x="-30" y="397" text-anchor="middle">
+          <text
+            class="result-label"
+            x={channelMid}
+            y="397"
+            text-anchor="middle"
+          >
             Result
           </text>
-          <g class="agent" transform="translate(-119 355)">
-            {branches.flatMap((owner) =>
-              (catalog[owner].state ?? []).map((name) => (
-                <g
-                  class="reflected-state"
-                  data-state-path={[owner, name].filter(Boolean).join('.')}
-                  data-owner={owner}
-                >
-                  <g class="state-word">
-                    <text class="state-owner" text-anchor="middle">
-                      {owner || 'System'}
-                    </text>
-                    <text class="state-name" text-anchor="middle" y="18">
-                      {name}
-                    </text>
+          <g class="agent" transform={`translate(${agentX} 355)`}>
+            <g class="agent-content">
+              {branches.flatMap((owner) =>
+                (catalog[owner].state ?? []).map((name) => (
+                  <g
+                    class="reflected-state"
+                    data-state-path={[owner, name].filter(Boolean).join('.')}
+                    data-owner={owner}
+                  >
+                    <g class="state-word">
+                      <text class="state-owner" text-anchor="middle">
+                        {owner || 'System'}
+                      </text>
+                      <text class="state-name" text-anchor="middle" y="18">
+                        {name}
+                      </text>
+                    </g>
                   </g>
-                </g>
-              )),
-            )}
-            <circle class="agent-disc" r="22" />
-            <circle class="receive-ring" r="22" />
-            <path class="eyes" d="M-8 -3v5 M7 -3v5" />
-            <text class="agent-name" text-anchor="middle" y="44">
-              Agent
-            </text>
+                )),
+              )}
+              <circle class="agent-disc" r={agentRadius} />
+              <circle class="receive-ring" r={agentRadius} />
+              <path class="eyes" d="M-10 -4v7 M10 -4v7" />
+              <text class="agent-name" text-anchor="middle" y="51">
+                Agent
+              </text>
+            </g>
           </g>
         </g>
         <g class="canopy">
@@ -357,7 +368,7 @@ const kindName = {
     pointer-events: none;
     color: var(--ink);
     font-variant-caps: small-caps;
-    font-size: clamp(1.45rem, 5vw, 4.1rem);
+    font-size: clamp(1.35rem, 3.7vw, 3.55rem);
   }
   .tree-toggle {
     right: var(--page-gutter);
@@ -529,7 +540,7 @@ const kindName = {
       animation: extend 0.24s ease-out var(--delay) backwards;
     }
     .lit .pulse {
-      animation: travel 0.24s ease-out var(--delay) backwards;
+      animation: tree-path-travel 0.24s ease-out var(--delay) backwards;
     }
     .lit .spark,
     .lit .flare {
@@ -543,7 +554,7 @@ const kindName = {
         stroke-dashoffset: 1;
       }
     }
-    @keyframes travel {
+    @keyframes tree-path-travel {
       0% {
         stroke-dashoffset: 0.065;
         opacity: 0;
@@ -664,10 +675,10 @@ const kindName = {
   }
   @media (prefers-reduced-motion: no-preference) {
     .round .call {
-      animation: travel var(--hop) linear both;
+      animation: tree-path-travel var(--hop) linear both;
     }
     .round .result {
-      animation: travel var(--hop) linear var(--return-at) both;
+      animation: tree-path-travel var(--hop) linear var(--return-at) both;
     }
     .round .call-label {
       animation: call-flash 0.45s ease-out;
@@ -745,8 +756,8 @@ const kindName = {
       height: auto;
       aspect-ratio: 1000 / 740;
     }
-    .exchange .agent {
-      transform: translate(-119px, 355px) scaleX(1.724);
+    .exchange .agent-content {
+      scale: 1.724 1;
     }
     .tree .call-label,
     .tree .result-label {
@@ -766,6 +777,15 @@ const kindName = {
     }
     .tree text {
       font-size: 17px;
+    }
+  }
+  @media (max-width: 380px) {
+    .tree {
+      padding-block: 1rem;
+    }
+    #tree-heading {
+      top: 0.45rem;
+      font-size: 1.16rem;
     }
   }
 </style>
