@@ -1,35 +1,58 @@
 ---
-import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import CapabilityTree from '../components/CapabilityTree.astro';
+import FeedbackLoop from '../components/FeedbackLoop.astro';
 import DemoShowcase from '../components/DemoShowcase.astro';
 import { categories, asset, base, citation } from '../content';
 
-const heroAnimations = {
-  rover: 'Animated AI Rover Head Scan.gif',
-  drone: 'Animated Drone Delivering Mobile AI.gif',
-  arm: 'Dancing Mobile AI Robot Arm.gif',
-  robot: 'White Robot Walking Animation.gif',
-};
-
-const diagrams = [
-  [
-    'perception-cognition-action',
-    'A closed feedback loop',
-    'Observations inform decisions. Actions return actual outcomes, giving the next decision a grounded starting point.',
-  ],
-  [
-    'task-skill-capabilities',
-    'Goals with the right capabilities',
-    'Tasks retain goals and context. Skills declare operations, observable states, instructions and dependencies.',
-  ],
-  [
-    'multi-agent-communication',
-    'Specialists working together',
-    'Assistant and Writer exchange requests and feedback through Gateway while retaining their own context and responsibilities.',
-  ],
+const figures = [
+  {
+    file: 'full-duplex-signal-action-timing.svg',
+    width: 1320,
+    height: 426,
+    title: 'Full-Duplex Input and Output',
+    description:
+      'A new text Signal can arrive while the Agent is still speaking. Speech, text and vision feed Perception on independent channels. Actions can run concurrently, and each result returns to the Agent that initiated it to guide its next decision.',
+    alt: 'Multichannel timeline showing text Signal T2 arriving while speech Action B1 is playing. Speech, Text and Vision enter Perception. Peer Messages target Agents, and Cognition issues Actions. A dashed arrow returns Action Results directly to the initiating Agent.',
+  },
+  {
+    file: 'agent-actions-capability-tree.svg',
+    width: 840,
+    height: 405,
+    title: 'Actions and the Capability Tree',
+    description:
+      'Each Agent discovers Apps in a Capability Tree rooted at System. It uses load and unload to bring branches into context or release them. An App can expose callable Actions, observable States, Instructions and Resources. For example, an Agent can move a NexArm joint and read its measured position through NexArm.connection.',
+    alt: 'An Agent makes an Action Call or Tool Call and receives the result. The Capability Tree starts at System and shows Camera, Editor and NexArm. Files belongs to Editor, and NexArm offers the moveMotor Action. The App card shows Instructions, Actions, States and Resources.',
+  },
+  {
+    file: 'multi-agent-communication.svg',
+    width: 840,
+    height: 350,
+    title: 'Multi-Agent Collaboration',
+    description:
+      'Assistant can ask Writer to create an illustrated article through Gateway. Writer decides whether to accept, manages its own workspace and sends back milestones, questions and the final outcome. Assistant stays available for conversation and can relay follow-up instructions or a request to stop.',
+    alt: 'Assistant delegates a goal and sends follow-up input to Writer through Gateway. Writer confirms acceptance and reports progress, questions and completion or failure while each Agent retains its own context and responsibilities.',
+  },
 ];
+const sources = import.meta.glob<string>('../../public/media/*.svg', {
+  query: '?raw',
+  import: 'default',
+});
+const diagrams = await Promise.all(
+  figures.map(async (figure) => {
+    const source = await sources[`../../public/media/${figure.file}`]();
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(source),
+    );
+    const version = Array.from(new Uint8Array(digest, 0, 6), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
+    return { ...figure, url: `${asset(figure.file)}?v=${version}` };
+  }),
+);
 ---
 
 <BaseLayout
@@ -39,77 +62,69 @@ const diagrams = [
   <SiteHeader />
   <main id="main">
     <section class="hero container">
-      <div class="hero-animations" aria-hidden="true">
-        {Object.entries(heroAnimations).map(([name, filename]) => (
-          <span
-            class={name}
-            style={{ '--animation': `url("${asset(filename)}")` }}
-          />
-        ))}
+      <div class="hero-copy">
+        <h1>
+          Embodied Agents
+          <br />
+          on Your Phone.
+        </h1>
+        <div class="hero-overview">
+          <FeedbackLoop />
+          <div>
+            <p class="hero-subtitle">
+              MobileHarness connects perception, reasoning and robotic action on
+              an iPhone.
+            </p>
+            <a class="primary" href="#demos">
+              Explore demos
+            </a>
+          </div>
+        </div>
+        <div class="project-meta">
+          <a href="https://github.com/devilyouwei">Maintained by devilyouwei</a>
+          <a href="#citation">Cite this project</a>
+        </div>
       </div>
-      <p class="eyebrow">Perception · Cognition · Action</p>
-      <h1>
-        Mobile<span>Harness</span>
-      </h1>
-      <!-- Alternative slogan: A Mobile Harness for Embodied Agents -->
-      <p class="hero-subtitle">
-        A Smartphone-Driven Agent Harness for Robotics
-      </p>
-      <div class="project-meta">
-        <span class="maintainer">
-          <Icon name="user" /> Project maintainer:{' '}
-          <a href="https://github.com/devilyouwei">devilyouwei ↗</a>
-        </span>
-        <a class="cite-link" href="#citation">
-          <Icon name="quote" /> Cite this project
-        </a>
-      </div>
+      <DemoShowcase />
     </section>
-    <DemoShowcase />
     <section
-      class="abstract container section reveal"
+      class="abstract container section"
       aria-labelledby="abstract-title"
     >
-      <p class="eyebrow">The idea</p>
-      <h2 id="abstract-title">
-        Intelligence, grounded
-        <br />
-        in your everyday device.
-      </h2>
+      <h2 id="abstract-title">Project Abstract</h2>
       <div>
         <p class="lead">
           Your phone already sees, hears, speaks, and connects. MobileHarness
           brings those capabilities into an agent’s feedback loop.
         </p>
-        <p>
-          MobileHarness is a smartphone-hosted framework that connects
-          perception, agent reasoning, and action in a native iPhone
-          application. Specialized agents interpret observations and user
-          intent, coordinate through Gateway, and invoke supported software and
-          device operations. Actual outcomes return as feedback to guide
-          subsequent decisions.
-        </p>
-        <p>
-          Tasks preserve goals across turns, while Skills expose the
-          capabilities needed to pursue them. The framework combines voice
-          interaction, visual sensing, content creation and supported NexArm
-          hardware, with explicit configuration and execution boundaries.
-        </p>
-        <p class="caption">
-          Project abstract · This site presents existing examples, not a
-          quantitative evaluation or a claim of general robot autonomy.
-        </p>
+        <details>
+          <summary>Read the full abstract</summary>
+          <p>
+            MobileHarness is a smartphone-hosted framework that connects
+            perception, agent reasoning, and action in a native iPhone
+            application. Specialized agents interpret observations and user
+            intent, coordinate through Gateway, and invoke supported software
+            and device operations. Actual outcomes return as feedback to guide
+            subsequent decisions.
+          </p>
+          <p>
+            Tasks preserve goals across turns, while Skills expose the
+            capabilities needed to pursue them. The framework combines voice
+            interaction, visual sensing, content creation and supported NexArm
+            hardware, with explicit configuration and execution boundaries.
+          </p>
+          <p class="caption">
+            This site presents existing examples, not a quantitative evaluation
+            or a claim of general robot autonomy.
+          </p>
+        </details>
       </div>
     </section>
+    <CapabilityTree />
     <section id="demos" class="container section">
-      <div class="section-heading reveal">
+      <div class="section-heading">
         <div>
-          <p class="eyebrow">Six ways to explore</p>
-          <h2>
-            One framework.
-            <br />
-            Many possibilities.
-          </h2>
+          <h2>Capability Index</h2>
         </div>
         <p>
           From conversations and creative work
@@ -119,10 +134,7 @@ const diagrams = [
       </div>
       <div class="category-grid">
         {categories.map((category) => (
-          <a
-            class="category-card reveal"
-            href={`${base}/demos/${category.slug}/`}
-          >
+          <a class="category-card" href={`${base}/demos/${category.slug}/`}>
             <div class="category-image">
               <img
                 src={asset(`${category.media[0].id}.webp`)}
@@ -133,10 +145,7 @@ const diagrams = [
               />
             </div>
             <div class="category-copy">
-              <span class="eyebrow">{category.label} / Explore</span>
-              <h3>
-                {category.title} <span>↗</span>
-              </h3>
+              <h3>{category.title}</h3>
               <p>{category.subtitle}</p>
             </div>
           </a>
@@ -144,43 +153,45 @@ const diagrams = [
       </div>
     </section>
     <section id="design" class="container section">
-      <div class="section-heading reveal">
+      <div class="section-heading">
         <div>
-          <p class="eyebrow">System design</p>
-          <h2>Built around feedback.</h2>
+          <h2>Core Technologies</h2>
         </div>
         <a
           class="text-link"
           href="https://github.com/devilyouwei/MobileHarness/tree/main/MobileHarness"
         >
-          Technical design ↗
+          Technical design
         </a>
       </div>
       <div class="design-list">
-        {diagrams.map(([id, title, description], i) => (
-          <article class="design-row reveal">
+        {diagrams.map(({ url, width, height, title, description, alt }) => (
+          <article class="design-row">
             <div>
-              <span class="eyebrow">0{i + 1} / Principle</span>
               <h3>{title}</h3>
               <p>{description}</p>
-              {i === 0 && (
-                <p class="caption">
-                  Conceptual modalities are illustrative, not a claim that every
-                  sensor integration is implemented.
-                </p>
-              )}
             </div>
             <figure>
-              <img src={asset(`${id}.svg`)} loading="lazy" alt={description} />
-              <figcaption>{title}</figcaption>
+              <a
+                class="diagram"
+                href={url}
+                aria-label={`View full-size diagram: ${title}`}
+              >
+                <img
+                  src={url}
+                  width={width}
+                  height={height}
+                  loading="lazy"
+                  alt={alt}
+                />
+              </a>
             </figure>
           </article>
         ))}
       </div>
     </section>
-    <section id="citation" class="container section citation-section reveal">
+    <section id="citation" class="container section citation-section">
       <div>
-        <p class="eyebrow">Build on the idea</p>
         <h2>Cite MobileHarness.</h2>
         <p>
           Software project citation. Formal paper metadata will be added when
@@ -190,12 +201,12 @@ const diagrams = [
           class="text-link"
           href="https://github.com/devilyouwei/MobileHarness"
         >
-          Explore source & documentation ↗
+          Explore source & documentation
         </a>
       </div>
       <div class="citation-box">
         <div class="citation-toolbar">
-          <span>BibTeX · Software</span>
+          <span>Software BibTeX</span>
           <button id="copy-citation">Copy</button>
           <span id="copy-status" role="status"></span>
         </div>
@@ -205,67 +216,6 @@ const diagrams = [
   </main>
   <SiteFooter />
 </BaseLayout>
-<style>
-  .hero-animations {
-    display: none;
-  }
-
-  @media (min-width: 68rem) and (prefers-reduced-motion: no-preference) {
-    .hero {
-      position: relative;
-    }
-
-    .hero-animations {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      grid-template-columns: 1fr 38rem 1fr;
-      pointer-events: none;
-    }
-
-    .hero-animations span {
-      grid-row: 1;
-      background: var(--animation) center / contain no-repeat;
-      transform: rotate(var(--tilt));
-    }
-
-    .rover {
-      --tilt: -11deg;
-      grid-column: 1;
-      place-self: end start;
-      width: 53%;
-      aspect-ratio: 312 / 306;
-      margin: 0 0 1.35rem 5%;
-    }
-
-    .drone {
-      --tilt: 9deg;
-      grid-column: 1;
-      place-self: start end;
-      width: 43%;
-      aspect-ratio: 2 / 3;
-      margin: 0.15rem 7% 0 0;
-    }
-
-    .arm {
-      --tilt: 10deg;
-      grid-column: 3;
-      place-self: end start;
-      width: 49%;
-      aspect-ratio: 311 / 315;
-      margin: 0 0 0.7rem 6%;
-    }
-
-    .robot {
-      --tilt: -8deg;
-      grid-column: 3;
-      place-self: start end;
-      width: 42%;
-      aspect-ratio: 2 / 3;
-      margin: 1.7rem 5% 0 0;
-    }
-  }
-</style>
 <script>
   document
     .querySelector('#copy-citation')

@@ -68,3 +68,97 @@ Run the repository checks and build. Check every generated page for valid local 
 Place the four supplied transparent GIFs in the open space around the MobileHarness title. In `src/pages/index.astro`, arrange two decorations on each side with staggered positions and subtle tilts. Keep their sizing and placement local to the homepage. Show and request the GIFs only on wide viewports with motion enabled, and keep the decorations out of the accessibility tree.
 
 Update the implemented design in the README. Validate the build and check that all four GIFs load on desktop, the title remains clear, and the mobile and reduced-motion layouts omit the animations.
+
+## Interactive paper
+
+Use the existing NexArm control poster and recording as the homepage lead figure. Replace the rotating showcase with an on-demand recording linked directly for script-free use. Preserve the six capability routes, the other featured recordings in their collections, project links, theme preference and software citation. Give the index, figures and detail pages a common editorial type scale and rules. Animate the feedback path once on intersection, use a short category-content transition and open and return the native dialog from its trigger. Honor reduced motion and keep all content readable with scripts off. The homepage owns the reading sequence, DemoShowcase owns the lead figure, MediaCard and MediaDialog own recorded examples and playback, and global.css owns the shared editorial system. Reconcile README.md and verify the seven routes, focus return, motion preferences and responsive layouts.
+
+## Loop the lead recording
+
+DemoShowcase will play the existing muted NexArm MP4 inline whenever its figure is visible. Suspend playback while the document is hidden or the media dialog is open, and offer a pause control. Reduced motion defaults to a still poster with manual playback. Keep the recording link and its poster available with scripting off. Validate looping, pause and resume, modal handoff and the reduced-motion default in the built site.
+
+## Animated capability tree
+
+Add a homepage figure between the abstract and capability index. Mirror the current Actions/Tree source inventory in site-owned static data, including bare root members, nested nodes, read-only states and host-only functions. Render all edges and endpoints on the server. While visible, repeatedly sample one to three leaves and illuminate their shared ancestors from left to right. Show canonical paths and types; provide a pause control and a static reduced-motion view. Keep the website build independent of the native checkout. Check inventory parity, loop behavior and small-screen layout.
+
+## Luminous capability tree
+
+Recompose the existing capability figure as a wide, dark optical-fiber diagram. Use tapered bundles and a staggered canopy with a permanent gray topology. A narrow traveling highlight grows along the sampled edges, followed by a bright endpoint and an outward ring. Keep the same inventory, section anchor, accessible directory, visibility-aware sampling and reduced-motion behavior. Use the existing SVG paths for the glow and traveling light. Verify the rendered figure on desktop and phone.
+
+## Agent exchange and endpoint captions
+
+Keep the homepage integration as one CapabilityTree component. Extend its existing SVG with a left-hand Agent, outgoing Call and returning Result. Use one round clock for the exchange, path growth and the endpoint captions. Replace the bottom readout with collision-spaced labels along the right edge of the canopy at the sampled endpoint heights. Fit the full paths into two lines, pause the entire round together, and keep the catalog and static reduced-motion view accessible.
+
+## Capability tree header
+
+Use a small-cap title with full-size C and T. Remove its explanatory line. Keep one keyboard-operable play/pause button in the upper right and synchronize its icon, tooltip and accessible name with the animation.
+
+## Full-width capability canvas
+
+Let the dark tree figure span the viewport. Center the permanent Agent and tree geometry in the drawing area, independently of transient captions. Pan the drawing with a captured pointer, leaving its background and playback control fixed. Support touch and keyboard panning, including restoring the centered view. Remove the path directory and its references. Validate initial alignment, drag distance, full width and playback on desktop and phone.
+
+Position the title and playback control independently over the full drawing surface in CapabilityTree.astro. Let pointer events pass through the heading to the canvas and keep the button interactive. Verify dragging in the space between them.
+
+## Canvas breathing room and catalog edits
+
+Add equal responsive space above and below the drawing inside the pannable field. Document the catalog's branch and member format. Bound sampling by the available endpoints so small inventories remain usable.
+
+## Core technologies
+
+Align the homepage design section with the three technical illustrations in the native project README introduction. Copy the current SVGs into public/media, explain each in English, and open each full-size SVG from its figure. Retire the overlay specific to the superseded feedback diagram. Preserve the design navigation anchor and verify all three built assets against their sources.
+
+## Site-wide alignment and spacing
+
+Share content gutters and a two-column grid across the homepage sections. Align full-width tree controls with the reading column, reserve the native proportions of lazy-loaded technical diagrams, and normalize figure captions, section boundaries and gallery spacing. Adjust detail pages through their common stylesheet. Check all seven routes at desktop, tablet and phone widths, including image and text alignment before and after media loads.
+
+Use editorial title case for English page, section and demo headings. Edit the homepage and shared category/media titles at their source so repeated titles agree across routes and dialogs. Preserve product spelling and sentence-style body copy.
+
+## Hero feedback loop
+
+Add a compact triangular Perception, Cognition and Action animation to the left side of the first section. Keep the headline above it, group the explanatory sentence and demo action beside it, and retain the NexArm lead figure on the right. Build a self-contained SVG component with a directional trace, static arrows and reduced-motion fallback. Verify the loop, responsive placement, primary link and recording at common viewport sizes.
+
+Refine FeedbackLoop.astro with an arrowless track and three synchronized phases. On arrival, briefly expand the station and send out a fading ring. After a short dwell, carry a tapered light trail down the next edge. Keep labels stationary and render a still diagram for reduced motion.
+
+## Callable tree and reflected States
+
+Keep every declared branch and render only Agent-callable actions as endpoints. Each illustrative round loads one branch. Sample up to three of its direct actions, or show a load-only round when it has none. Display up to two direct State names from that same loaded branch beside the Agent as it becomes visible. Do not inherit sibling, descendant or navigation-only ancestor States. Keep the full source inventory in JSON and preserve panning, pause and reduced motion.
+
+## Capability branch spacing
+
+Give each action its own vertical slot and reserve larger gaps between app and nested branch groups. Size the drawing and caption bounds from the resulting geometry. Check branch labels and projected captions on desktop and phone while preserving the centered Agent exchange.
+
+Moderate the fan spacing and reduce the field padding. Size the displayed SVG independently of the inventory so extra nodes cannot increase the section height. Preserve branch separation and validate the total canvas height on phone, tablet and desktop.
+
+## Concurrent App paths
+
+Make multi-App calls common in the capability illustration. Sample two or three distinct top-level Apps in most rounds, select a callable branch and one direct Action per App, then light the union of the paths on the same clock. Retain single-branch and load-only rounds, the three-caption limit and direct-State visibility for the selected loads.
+
+## Root and trunk hierarchy
+
+Weight the System marker, direct app junctions, labels and incoming branches by depth in CapabilityTree.astro. Match active highlights to their underlying branch width. Keep the fan geometry, section dimensions and Action endpoints intact. Check branch-label bounds at desktop and phone widths.
+
+## Visible State cloud
+
+Use the mounted-view distinction between expansion and ancestor navigation. The illustrated mount keeps System expanded and selects one or more App paths per round. Reflect the complete union of their direct State declarations around the Agent, keyed by canonical path. Allow actionless and stateless branches in the selection; the right captions come exclusively from sampled callable Actions. Use staggered positions and varying text sizes with stable ownership labels, keeping the central exchange clear.
+
+## Horizontal tree proportions
+
+Shorten the System-to-App trunks and extend the outer Action fans into the lateral space. Give deep branches a longer reach and vary terminal lengths by canonical path. Keep the existing canvas height, vertical leaf spacing and drag behavior. Center the permanent drawing while reserving side room for reflected States and Action captions.
+
+## Space-aware App junctions
+
+Choose the horizontal position of each top-level junction from the space before its first child, allowing for its own label and those of nearby branches. Keep the existing vertical coordinates, outer endpoints and canvas size. Check the dense central apps for horizontal separation, label overlap and forward-running edges at phone and desktop widths.
+
+## Uncaptioned homepage media
+
+Remove the recording overlay from DemoShowcase and the numbered captions from the lead recording and technology diagrams. Keep the entire preview activatable, retain its independent pause control below the image, and preserve alternative text and full-size diagram links.
+
+Remove the separate inline playback toggle and its styles and event handler. Use the image link to open the player with native controls. Keep the silent preview loop, visibility handling and reduced-motion behavior.
+
+## Portrait lead recording
+
+Let the left hero column set the media height in the two-column layout. Fill the right column from the headline to the project links, revealing more of the original vertical frame. Use a 4:5 portrait crop in the stacked layout and identical framing for the poster and playing video. Check alignment, playback and dialog activation at multiple widths.
+
+## Current collaboration diagram
+
+Copy the SVG referenced by the current native README into public/media. Version the Core Technologies figure URLs from the packaged file bytes at build time, using the same URL for the image and its full-size link. Verify the exact file served by the collaboration section against the source.

@@ -1,0 +1,1096 @@
+---
+import inventory from '../capability-tree.json';
+
+type Kind = 'action' | 'state' | 'host';
+type Members = Partial<Record<Kind, string[]>>;
+const catalog: Record<string, Members> = inventory;
+const branches = Object.keys(catalog);
+const parentOf = (path: string) => path.split('.').slice(0, -1).join('.');
+interface Point {
+  path: string;
+  parent: string;
+  kind: 'action' | 'branch';
+  depth: number;
+  x: number;
+  y: number;
+}
+const points: Point[] = [];
+const leafPitch = 3.75;
+let row = 12;
+function layout(path: string, depth: number) {
+  const start = row;
+  for (const name of catalog[path].action ?? []) {
+    points.push({
+      path: [path, name].filter(Boolean).join('.'),
+      parent: path,
+      kind: 'action',
+      depth: depth + 1,
+      x: 0,
+      y: row,
+    });
+    row += leafPitch;
+  }
+  row = Math.max(row, start + 16);
+  for (const child of branches.filter(
+    (child) => child && parentOf(child) === path,
+  )) {
+    row += depth === 0 ? 13 : 11;
+    layout(child, depth + 1);
+  }
+  points.push({
+    path,
+    parent: parentOf(path),
+    kind: 'branch',
+    depth,
+    x: 0,
+    y: (start + row - leafPitch) / 2,
+  });
+}
+layout('', 0);
+const positions = new Map(points.map((point) => [point.path, point]));
+function curve(point: Point) {
+  const from = positions.get(point.parent)!;
+  const middle = (from.x + point.x) / 2;
+  return `M ${from.x} ${from.y} C ${middle} ${from.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
+}
+// Fan the inventory around the root. Stagger terminal radii so adjacent
+// leaves form sprays of distinct endpoints instead of one vertical comb.
+const mid = row / 2;
+for (const point of points) {
+  const t = (point.y - mid) / mid;
+  const angle = t * 1.06;
+  const isBranch = point.kind === 'branch';
+  const hash = Array.from(point.path).reduce(
+    (n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0,
+    9,
+  );
+  const radius = !point.path
+    ? 0
+    : isBranch
+      ? point.depth === 1
+        ? 225
+        : 545
+      : point.depth === 1
+        ? 260 + (hash % 80)
+        : (point.depth === 2 ? 800 : 950) + (hash % 150);
+  point.x = 65 + radius * Math.cos(angle);
+  const verticalReach = isBranch && point.depth === 1 ? 0.92 : 1;
+  point.y = 355 + (point.path ? (point.y - mid) * verticalReach : 0);
+}
+// Move App junctions within their own reach. A nearby long label occupies
+// more horizontal space than its dot, especially in the dense middle rows.
+const apps = points.filter(
+  (point) => point.kind === 'branch' && point.depth === 1,
+);
+const placed = [positions.get('')!];
+for (const app of apps) {
+  const children = points.filter((point) => point.parent === app.path);
+  const labelWidth = app.path.length * 11 + 16;
+  const firstX = 115 + labelWidth;
+  const lastX = Math.max(
+    firstX,
+    Math.min(475, ...children.map((child) => child.x - 110)),
+  );
+  const preferredX = Math.min(
+    lastX,
+    Math.max(firstX, app.x + (lastX - app.x) * 0.32),
+  );
+  let bestScore = Infinity;
+  for (let x = firstX; x <= lastX; x += 6) {
+    let score = Math.abs(x - preferredX) * 0.3;
+    for (const neighbor of [...placed, ...children]) {
+      const dy = Math.abs(app.y - neighbor.y);
+      if (dy >= 95) continue;
+      const neighborWidth =
+        neighbor.kind === 'branch'
+          ? (neighbor.path.split('.').pop() || 'System').length * 11 + 16
+          : 6;
+      const gap = Math.max(
+        x - labelWidth - neighbor.x,
+        neighbor.x - neighborWidth - x,
+      );
+      score += Math.max(0, 30 - gap) * (1 - dy / 95);
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      app.x = x;
+    }
+  }
+  placed.push(app);
+}
+const rightmost = Math.max(...points.map((point) => point.x));
+const top = Math.min(...points.map((point) => point.y)) - 32;
+const bottom = Math.max(...points.map((point) => point.y)) + 32;
+function centeredViewBox(left: number, right: number, sideRoom: number) {
+  return `${left - sideRoom} ${top} ${right - left + 2 * sideRoom} ${bottom - top}`;
+}
+const desktopView = centeredViewBox(-141, rightmost, 212);
+const phoneView = centeredViewBox(-119 * 0.58 - 22, rightmost * 0.58, 176);
+const kindName = {
+  action: 'Action',
+  branch: 'Node',
+};
+---
+
+<section
+  id="capability-tree"
+  class="tree-section"
+  aria-labelledby="tree-heading"
+>
+  <div class="theatre">
+    <h2 id="tree-heading">Capability Tree</h2>
+    <button
+      class="tree-toggle"
+      type="button"
+      aria-label="Play animation"
+      hidden
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path class="play-icon" d="M7 4.8v14.4L19 12z" />
+        <path class="pause-icon" d="M6 5h4v14H6zm8 0h4v14h-4z" />
+      </svg>
+    </button>
+    <div
+      class="field"
+      tabindex="0"
+      role="region"
+      aria-label="Capability tree canvas. Drag or use arrow keys to pan. Press Home to center."
+    >
+      <svg
+        class="tree"
+        viewBox={desktopView}
+        data-desktop-view={desktopView}
+        data-phone-view={phoneView}
+        role="img"
+        aria-label="An Agent loads a path to discover its Actions and observe its States. Highlighted endpoints are callable Actions."
+      >
+        <defs>
+          <filter
+            id="fiber-glow"
+            x="-60%"
+            y="-60%"
+            width="220%"
+            height="220%"
+            filterUnits="userSpaceOnUse"
+          >
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+          <radialGradient id="source-light">
+            <stop class="halo-start" />
+            <stop offset="1" class="halo-end" />
+          </radialGradient>
+        </defs>
+        <g class="exchange">
+          <path
+            class="channel"
+            d="M-104 344 Q-35 326 65 355 M65 355 Q-35 386 -104 366"
+          />
+          <path
+            class="packet call"
+            pathLength="1"
+            d="M-104 344 Q-35 326 65 355"
+          />
+          <path
+            class="packet result"
+            pathLength="1"
+            d="M65 355 Q-35 386 -104 366"
+          />
+          <text class="call-label" x="-30" y="328" text-anchor="middle">
+            Call
+          </text>
+          <text class="result-label" x="-30" y="397" text-anchor="middle">
+            Result
+          </text>
+          <g class="agent" transform="translate(-119 355)">
+            {branches.flatMap((owner) =>
+              (catalog[owner].state ?? []).map((name) => (
+                <g
+                  class="reflected-state"
+                  data-state-path={[owner, name].filter(Boolean).join('.')}
+                  data-owner={owner}
+                >
+                  <g class="state-word">
+                    <text class="state-owner" text-anchor="middle">
+                      {owner || 'System'}
+                    </text>
+                    <text class="state-name" text-anchor="middle" y="18">
+                      {name}
+                    </text>
+                  </g>
+                </g>
+              )),
+            )}
+            <circle class="agent-disc" r="22" />
+            <circle class="receive-ring" r="22" />
+            <path class="eyes" d="M-8 -3v5 M7 -3v5" />
+            <text class="agent-name" text-anchor="middle" y="44">
+              Agent
+            </text>
+          </g>
+        </g>
+        <g class="canopy">
+          <circle cx="65" cy="355" r="50" fill="url(#source-light)" />
+          {points
+            .filter((p) => p.path)
+            .map((p) => (
+              <path
+                class:list={[
+                  'twig',
+                  {
+                    limb: p.kind === 'branch',
+                    trunk: p.kind === 'branch' && p.depth === 1,
+                  },
+                ]}
+                d={curve(p)}
+              />
+            ))}
+          {points.map((p) => (
+            <g
+              data-path={p.path}
+              data-depth={p.depth}
+              data-kind={p.kind}
+              data-parent={p.parent}
+            >
+              <title>{p.path || 'System'} ({kindName[p.kind]})</title>
+              {p.path && (
+                <g class="energy">
+                  <path
+                    class="bloom line"
+                    d={curve(p)}
+                    pathLength="1"
+                    filter="url(#fiber-glow)"
+                  />
+                  <path class="filament line" d={curve(p)} pathLength="1" />
+                  <path class="pulse" d={curve(p)} pathLength="1" />
+                </g>
+              )}
+              <circle
+                class="joint"
+                cx={p.x}
+                cy={p.y}
+                r={p.kind === 'branch' ? 3.7 : 2.2}
+              />
+              <circle
+                class="flare"
+                cx={p.x}
+                cy={p.y}
+                r="12"
+                fill="url(#source-light)"
+              />
+              <circle class="spark" cx={p.x} cy={p.y} r="3" />
+              {p.kind !== 'branch' && (
+                <circle class="echo" cx={p.x} cy={p.y} r="5" />
+              )}
+            </g>
+          ))}
+          {points
+            .filter((p) => p.kind === 'branch')
+            .map((p) => (
+              <text
+                data-label={p.path}
+                data-level={p.depth}
+                x={p.x + (p.path ? -10 : 0)}
+                y={
+                  p.y +
+                  (p.path === 'Speech.Playback'
+                    ? 19
+                    : p.depth === 0
+                      ? -18
+                      : -10)
+                }
+                text-anchor={p.path ? 'end' : 'middle'}
+              >
+                {p.path.split('.').pop() || 'System'}
+              </text>
+            ))}
+        </g>
+        <g class="captions" aria-hidden="true">
+          {Array.from({ length: 3 }, () => (
+            <g class="caption-slot">
+              <path class="caption-guide" />
+              <g class="caption-pop">
+                <text class="caption-owner"></text>
+                <text class="caption-member" y="21"></text>
+              </g>
+            </g>
+          ))}
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+<style>
+  .theatre {
+    position: relative;
+    --overlay-inset: clamp(1.2rem, 3vw, 2.6rem);
+    --sky: #09121b;
+    --haze: #112735;
+    --wire: #59636b;
+    --trunk: #748089;
+    --dot: #909b9f;
+    --ink: #edf6f5;
+    --quiet: #a9bec5;
+    --return: #ffc982;
+    --signal: #66ffe1;
+    --whitehot: #f4ffef;
+    --rim: #29404a;
+    background: var(--sky);
+    color: var(--ink);
+    overflow: clip;
+    isolation: isolate;
+  }
+  #tree-heading,
+  .tree-toggle {
+    position: absolute;
+    top: var(--overlay-inset);
+    z-index: 1;
+  }
+  #tree-heading {
+    left: var(--page-gutter);
+    margin: 0;
+    pointer-events: none;
+    color: var(--ink);
+    font-variant-caps: small-caps;
+    font-size: clamp(1.45rem, 5vw, 4.1rem);
+  }
+  .tree-toggle {
+    right: var(--page-gutter);
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--rim);
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--sky);
+    padding: 0;
+  }
+  .tree-toggle svg {
+    display: block;
+    margin: auto;
+  }
+  .tree-toggle:hover {
+    color: var(--signal);
+  }
+  .pause-icon,
+  .tree-toggle[data-running='true'] .play-icon {
+    display: none;
+  }
+  .tree-toggle[data-running='true'] .pause-icon {
+    display: inline;
+  }
+  .tree-toggle:focus-visible {
+    outline-color: var(--signal);
+  }
+  .field {
+    padding-block: clamp(0.75rem, 1.75vw, 1.75rem);
+    overflow: clip;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+    background: radial-gradient(
+      ellipse at 38% 54%,
+      var(--haze),
+      transparent 65%
+    );
+  }
+  .field.dragging {
+    cursor: grabbing;
+  }
+  .field:focus-visible {
+    outline-offset: -3px;
+    outline-color: var(--signal);
+  }
+  .tree {
+    display: block;
+    width: 100%;
+    height: clamp(24rem, 52vw, 42rem);
+    overflow: visible;
+  }
+  .twig,
+  .energy path,
+  .echo {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .twig {
+    stroke: var(--wire);
+    stroke-width: 0.95;
+    opacity: 0.8;
+  }
+  .twig.limb {
+    stroke: var(--trunk);
+    stroke-width: 2;
+  }
+  .twig.trunk {
+    stroke-width: 3.3;
+  }
+  g[data-kind='branch'] {
+    --junction: 4.6px;
+    --core: 3.6px;
+  }
+  g[data-kind='branch'][data-depth='1'] {
+    --junction: 6.5px;
+    --core: 5px;
+  }
+  g[data-kind='branch'][data-depth='0'] {
+    --junction: 10px;
+    --core: 7px;
+  }
+  g[data-kind='branch'] .joint {
+    r: var(--junction);
+    stroke: var(--sky);
+    stroke-width: 1.5;
+  }
+  g[data-kind='branch'] .spark {
+    r: var(--core);
+  }
+  g[data-kind='branch'][data-depth='1'] .filament {
+    stroke-width: 3.6;
+  }
+  g[data-kind='branch'][data-depth='1'] .pulse {
+    stroke-width: 4.5;
+  }
+  .tree text[data-level='0'] {
+    font-size: 29px;
+    font-weight: 700;
+    fill: var(--ink);
+  }
+  .tree text[data-level='1'] {
+    font-size: 20px;
+    font-weight: 650;
+  }
+  .joint {
+    fill: var(--dot);
+  }
+  .energy,
+  .flare,
+  .spark,
+  .echo {
+    display: none;
+  }
+  .halo-start {
+    stop-color: var(--signal);
+    stop-opacity: 0.48;
+  }
+  .halo-end {
+    stop-color: var(--signal);
+    stop-opacity: 0;
+  }
+  .tree text {
+    font: 500 13px var(--body);
+    fill: var(--quiet);
+    paint-order: stroke;
+    stroke: var(--sky);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .tree text.selected {
+    fill: var(--whitehot);
+  }
+  .lit .energy,
+  .lit .spark,
+  .lit .flare,
+  .lit .echo {
+    display: inline;
+  }
+  .lit .line {
+    stroke: var(--signal);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .bloom {
+    stroke-width: 8;
+  }
+  .filament {
+    stroke-width: 2;
+  }
+  .pulse {
+    stroke: var(--whitehot);
+    stroke-width: 3.4;
+    stroke-dasharray: 0.065 1.1;
+    opacity: 0;
+  }
+  .spark {
+    fill: var(--whitehot);
+  }
+  .echo {
+    stroke: var(--signal);
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lit .line {
+      animation: extend 0.24s ease-out var(--delay) backwards;
+    }
+    .lit .pulse {
+      animation: travel 0.24s ease-out var(--delay) backwards;
+    }
+    .lit .spark,
+    .lit .flare {
+      animation: ignite 0.14s ease-out calc(var(--delay) + 0.23s) backwards;
+    }
+    .lit .echo {
+      animation: ripple 0.52s ease-out calc(var(--delay) + 0.23s) both;
+    }
+    @keyframes extend {
+      from {
+        stroke-dashoffset: 1;
+      }
+    }
+    @keyframes travel {
+      0% {
+        stroke-dashoffset: 0.065;
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        stroke-dashoffset: -1;
+        opacity: 0;
+      }
+    }
+    @keyframes ignite {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes ripple {
+      0% {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      15% {
+        opacity: 0.9;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(3.2);
+      }
+    }
+    .tree-section.suspended .tree * {
+      animation-play-state: paused;
+    }
+  }
+
+  .channel,
+  .packet,
+  .receive-ring,
+  .eyes {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .channel {
+    stroke: var(--wire);
+    stroke-width: 1.5;
+  }
+  .packet {
+    stroke-width: 4;
+    stroke-dasharray: 0.12 1.2;
+    opacity: 0;
+  }
+  .call,
+  .eyes {
+    stroke: var(--signal);
+  }
+  .result,
+  .receive-ring {
+    stroke: var(--return);
+  }
+  .receive-ring {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .agent-disc {
+    fill: var(--haze);
+    stroke: var(--signal);
+    stroke-width: 1.5;
+  }
+  .eyes {
+    stroke-width: 4;
+  }
+  .tree .agent-name {
+    fill: var(--ink);
+    font-size: 17px;
+  }
+  .tree .call-label,
+  .tree .result-label {
+    font-size: 16px;
+  }
+  .tree .caption-owner {
+    font: 500 14px var(--body);
+    fill: var(--quiet);
+  }
+  .tree .caption-member {
+    font: 650 20px var(--body);
+    fill: var(--whitehot);
+  }
+  .caption-guide {
+    fill: none;
+    stroke: var(--quiet);
+    stroke-width: 1;
+    stroke-dasharray: 2 5;
+    opacity: 0.55;
+  }
+  .reflected-state {
+    display: none;
+  }
+  .reflected-state.used {
+    display: inline;
+  }
+  .tree .state-owner {
+    font-size: 13px;
+    fill: var(--quiet);
+  }
+  .tree .state-name {
+    font: 600 16px var(--body);
+    fill: var(--return);
+  }
+  .caption-slot {
+    display: none;
+  }
+  .caption-slot.used {
+    display: inline;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .round .call {
+      animation: travel var(--hop) linear both;
+    }
+    .round .result {
+      animation: travel var(--hop) linear var(--return-at) both;
+    }
+    .round .call-label {
+      animation: call-flash 0.45s ease-out;
+    }
+    .round .result-label {
+      animation: result-flash 0.42s ease-out var(--return-at);
+    }
+    .round .receive-ring {
+      animation: ripple 0.35s ease-out calc(var(--return-at) + var(--hop)) both;
+    }
+    .round .used {
+      animation: dim 0.18s ease-in var(--exit-at) both;
+    }
+    .round .used .caption-guide {
+      animation: ignite 0.13s linear var(--arrival) backwards;
+    }
+    .round .used .state-word,
+    .round .used .caption-pop {
+      animation: pop 0.32s ease-out var(--arrival) backwards;
+      transform-box: fill-box;
+      transform-origin: left center;
+    }
+    .round .used .state-word {
+      transform-origin: center;
+    }
+    .round g.lit .energy {
+      animation: dim 0.18s ease-in var(--exit-at) both;
+    }
+    @keyframes dim {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+    @keyframes pop {
+      0% {
+        opacity: 0;
+        transform: translateX(-4px) scale(0.9);
+      }
+      45% {
+        opacity: 1;
+        transform: translateX(2px) scale(1.12);
+      }
+      68% {
+        transform: translateX(-1.4px) scale(0.99);
+      }
+      85% {
+        transform: translateX(1px) scale(1.025);
+      }
+      100% {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @keyframes call-flash {
+      25%,
+      70% {
+        fill: var(--signal);
+      }
+    }
+    @keyframes result-flash {
+      25%,
+      70% {
+        fill: var(--return);
+      }
+    }
+    .tree-section.suspended .tree * {
+      animation-play-state: paused;
+    }
+  }
+  @media (max-width: 640px) {
+    .tree {
+      height: auto;
+      aspect-ratio: 1000 / 740;
+    }
+    .exchange .agent {
+      transform: translate(-119px, 355px) scaleX(1.724);
+    }
+    .tree .call-label,
+    .tree .result-label {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scaleX(1.724);
+      font-size: 21px;
+    }
+    .tree .agent-name {
+      font-size: 21px;
+    }
+    .tree .caption-member {
+      font-size: 24px;
+    }
+    .tree .caption-owner {
+      font-size: 19px;
+    }
+    .tree text {
+      font-size: 17px;
+    }
+  }
+</style>
+<script>
+  const section = document.querySelector<HTMLElement>('#capability-tree')!;
+  const groups = Array.from(
+    section.querySelectorAll<SVGGElement>('g[data-path]'),
+  );
+  const byPath = new Map(groups.map((g) => [g.dataset.path!, g]));
+  const nodes = groups.filter((g) => g.dataset.kind === 'branch');
+  const loads = nodes.map((node) => ({
+    node,
+    actions: groups.filter(
+      (g) =>
+        g.dataset.kind === 'action' && g.dataset.parent === node.dataset.path,
+    ),
+  }));
+  const stateWords = Array.from(
+    section.querySelectorAll<SVGGElement>('.reflected-state'),
+  );
+  const callLabel = section.querySelector('.call-label')!;
+  const button = section.querySelector('button')!;
+  const svg = section.querySelector<SVGSVGElement>('.tree')!;
+  const field = section.querySelector<HTMLElement>('.field')!;
+  let panX = 0,
+    panY = 0;
+  let drag:
+    | { id: number; x: number; y: number; startX: number; startY: number }
+    | undefined;
+  function pan(x: number, y: number) {
+    const limitX = field.clientWidth * 0.45,
+      limitY = field.clientHeight * 0.45;
+    panX = Math.max(-limitX, Math.min(limitX, x));
+    panY = Math.max(-limitY, Math.min(limitY, y));
+    svg.style.translate = `${panX}px ${panY}px`;
+  }
+  field.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0 || drag) return;
+    field.setPointerCapture(e.pointerId);
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      startX: panX,
+      startY: panY,
+    };
+    field.classList.add('dragging');
+  });
+  field.addEventListener('pointermove', (e) => {
+    if (drag?.id === e.pointerId)
+      pan(drag.startX + e.clientX - drag.x, drag.startY + e.clientY - drag.y);
+  });
+  field.addEventListener('lostpointercapture', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    drag = undefined;
+    field.classList.remove('dragging');
+  });
+  field.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'Home':
+        pan(0, 0);
+        break;
+      case 'ArrowLeft':
+        pan(panX - 32, panY);
+        break;
+      case 'ArrowRight':
+        pan(panX + 32, panY);
+        break;
+      case 'ArrowUp':
+        pan(panX, panY - 32);
+        break;
+      case 'ArrowDown':
+        pan(panX, panY + 32);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  });
+  new ResizeObserver(() => pan(panX, panY)).observe(field);
+  const slots = Array.from(svg.querySelectorAll<SVGGElement>('.caption-slot'));
+  const compact = matchMedia('(max-width: 640px)');
+  // All curves stay between their endpoints. Cache the furthest ink in each
+  // horizontal band to keep captions outside the fan, including other paths.
+  const bounds = Array.from(
+    svg.querySelectorAll<SVGPathElement>('.twig'),
+    (edge) => edge.getBBox(),
+  );
+  const bandStart = Math.floor(svg.viewBox.baseVal.y / 10);
+  const bandEnd = Math.ceil(
+    (svg.viewBox.baseVal.y + svg.viewBox.baseVal.height) / 10,
+  );
+  const margin = Array.from({ length: bandEnd - bandStart + 1 }, (_, band) => {
+    const y = (band + bandStart) * 10;
+    let right = 0;
+    for (const box of bounds) {
+      if (box.y <= y + 10 && box.y + box.height >= y)
+        right = Math.max(right, box.x + box.width);
+    }
+    return right;
+  });
+  const hop = 240,
+    step = 230,
+    fade = 180;
+  function fit() {
+    svg.setAttribute(
+      'viewBox',
+      compact.matches ? svg.dataset.phoneView! : svg.dataset.desktopView!,
+    );
+    for (const group of ['.canopy', '.exchange']) {
+      svg
+        .querySelector(group)!
+        .setAttribute(
+          'transform',
+          compact.matches ? 'scale(.58 1)' : 'scale(1)',
+        );
+    }
+  }
+  fit();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let running = !reduced.matches;
+  let visible = false;
+  let timer: number | undefined;
+  function pick<T>(items: readonly T[]): T {
+    return items[Math.floor(Math.random() * items.length)];
+  }
+  function sample<T>(items: readonly T[], limit: number): T[] {
+    const pool = [...items];
+    const result: T[] = [];
+    while (result.length < limit && pool.length) {
+      result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    return result;
+  }
+  const apps = new Map<string, typeof loads>();
+  for (const load of loads) {
+    const app = load.node.dataset.path!.split('.')[0];
+    if (!app) continue;
+    if (!apps.has(app)) apps.set(app, []);
+    apps.get(app)!.push(load);
+  }
+  let previous: string | undefined;
+  function draw() {
+    const roll = Math.random();
+    const concurrent = roll >= 0.2 && apps.size >= 2;
+    const roundLoads = concurrent
+      ? sample([...apps.values()], roll < 0.6 ? 2 : 3).map((app) => pick(app))
+      : [
+          pick(
+            loads.filter(
+              (load) =>
+                loads.length === 1 || load.node.dataset.path !== previous,
+            ),
+          ),
+        ];
+    previous = roundLoads[0].node.dataset.path;
+    const selected = concurrent
+      ? roundLoads
+          .filter((load) => load.actions.length)
+          .map((load) => pick(load.actions))
+      : sample(roundLoads[0].actions, 1 + Math.floor(Math.random() * 3));
+    // System is resident. Ancestors traversed to reach a selected branch
+    // provide navigation only and do not expose their other members.
+    const expanded = new Set([
+      '',
+      ...roundLoads.map((load) => load.node.dataset.path!),
+    ]);
+    const visibleWords = stateWords.filter((word) => {
+      const visible = expanded.has(word.dataset.owner!);
+      word.classList.toggle('used', visible);
+      return visible;
+    });
+    const columns = visibleWords.length > 8 ? 2 : 1;
+    visibleWords.forEach((word, i) => {
+      const above = i % 2 === 0;
+      const index = Math.floor(i / 2);
+      const row = Math.floor(index / columns);
+      const x =
+        columns === 2
+          ? index % 2 === 0
+            ? -72
+            : 68
+          : [-25, 34, -45, 16][index % 4];
+      const y =
+        (above ? -70 : 78) + (above ? -1 : 1) * (row * 48 + (index % 2) * 9);
+      word.setAttribute('transform', `translate(${x} ${y})`);
+      const name = word.querySelector<SVGTextElement>('.state-name')!;
+      name.style.fontSize = [19, 16, 17, 15][i % 4] + 'px';
+      for (const text of word.querySelectorAll('text')) {
+        text.removeAttribute('textLength');
+        if (text.getComputedTextLength() > 124) {
+          text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+          text.setAttribute('textLength', '124');
+        }
+      }
+      const owner = byPath.get(word.dataset.owner!)!;
+      word.style.setProperty(
+        '--arrival',
+        hop + step * Number(owner.dataset.depth) + 'ms',
+      );
+    });
+    callLabel.textContent = selected.length ? 'Call' : 'Load';
+    selected.sort(
+      (a, b) =>
+        a.querySelector('circle')!.cy.baseVal.value -
+        b.querySelector('circle')!.cy.baseVal.value,
+    );
+    const active = new Set(['']);
+    const maxDepth = Math.max(
+      ...roundLoads.map((load) => Number(load.node.dataset.depth)),
+      ...selected.map((g) => Number(g.dataset.depth)),
+    );
+    const returnAt = hop + step * maxDepth + 150;
+    const exitAt = returnAt + hop + 100;
+    svg.style.setProperty('--hop', hop + 'ms');
+    svg.style.setProperty('--return-at', returnAt + 'ms');
+    svg.style.setProperty('--exit-at', exitAt + 'ms');
+    const spacing = compact.matches ? 56 : 48;
+    const ys = selected.map((g) => g.querySelector('circle')!.cy.baseVal.value);
+    for (let i = 1; i < ys.length; i++)
+      ys[i] = Math.max(ys[i], ys[i - 1] + spacing);
+    if (ys.length)
+      ys[ys.length - 1] = Math.min(
+        ys[ys.length - 1],
+        svg.viewBox.baseVal.y + svg.viewBox.baseVal.height - 30,
+      );
+    for (let i = ys.length - 2; i >= 0; i--)
+      ys[i] = Math.min(ys[i], ys[i + 1] - spacing);
+    slots.forEach((slot, i) => {
+      const leaf = selected[i];
+      slot.classList.toggle('used', Boolean(leaf));
+      if (!leaf) return;
+      const parts = leaf.dataset.path!.split('.');
+      slot.querySelector('.caption-member')!.textContent = parts.pop()!;
+      slot.querySelector('.caption-owner')!.textContent =
+        parts.join('.') || 'System';
+      const y = ys[i];
+      const right = Math.max(
+        ...margin.slice(
+          Math.max(0, Math.floor((y - 24) / 10) - bandStart),
+          Math.ceil((y + 26) / 10) - bandStart + 1,
+        ),
+      );
+      const scale = compact.matches ? 0.58 : 1;
+      const x = right * scale + 16;
+      const baseline = y - 7;
+      const member = slot.querySelector<SVGTextElement>('.caption-member')!;
+      member.removeAttribute('textLength');
+      const available =
+        (svg.viewBox.baseVal.x + svg.viewBox.baseVal.width - x - 10) / 1.12;
+      if (member.getComputedTextLength() > available) {
+        member.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        member.setAttribute('textLength', String(available));
+      }
+      const endpoint = leaf.querySelector('circle')!;
+      const dx = endpoint.cx.baseVal.value * scale - x + 5;
+      const dy = endpoint.cy.baseVal.value - baseline;
+      slot.setAttribute('transform', `translate(${x} ${baseline})`);
+      slot
+        .querySelector('.caption-guide')!
+        .setAttribute('d', `M ${dx} ${dy} Q -12 ${dy} -7 4`);
+      slot.style.setProperty(
+        '--arrival',
+        hop + step * Number(leaf.dataset.depth) + 'ms',
+      );
+    });
+    for (const target of [
+      ...roundLoads.map((load) => load.node),
+      ...selected,
+    ]) {
+      let path = target.dataset.path!;
+      while (path) {
+        active.add(path);
+        path = path.split('.').slice(0, -1).join('.');
+      }
+    }
+    svg.classList.remove('round');
+    for (const g of groups) g.classList.remove('lit');
+    section.getBoundingClientRect();
+    svg.classList.add('round');
+    section
+      .querySelectorAll<SVGTextElement>('[data-label]')
+      .forEach((label) =>
+        label.classList.toggle('selected', active.has(label.dataset.label!)),
+      );
+    for (const path of active) {
+      const g = byPath.get(path)!;
+      g.style.setProperty(
+        '--delay',
+        hop + (Number(g.dataset.depth) - 1) * step + 'ms',
+      );
+      g.classList.add('lit');
+    }
+    timer = window.setTimeout(draw, exitAt + fade);
+  }
+  function sync() {
+    window.clearTimeout(timer);
+    section.classList.toggle(
+      'suspended',
+      !running || !visible || document.hidden,
+    );
+    button.title = running ? 'Pause animation' : 'Play animation';
+    button.setAttribute('aria-label', button.title);
+    button.dataset.running = String(running);
+    if (loads.length && running && visible && !document.hidden) {
+      draw();
+    }
+  }
+  compact.addEventListener('change', () => {
+    fit();
+    sync();
+  });
+  button.hidden = loads.length === 0;
+  button.addEventListener('click', () => {
+    running = !running;
+    sync();
+  });
+  reduced.addEventListener('change', () => {
+    running = !reduced.matches;
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(field);
+  sync();
+</script>

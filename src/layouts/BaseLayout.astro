@@ -48,13 +48,5 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </a>
     <slot />
     <MediaDialog />
-    <script>
-      import { animate, inView } from 'motion';
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        inView('.reveal', (element) => {
-          animate(element, { opacity: [0, 1], y: [18, 0] }, { duration: 0.55 });
-        });
-      }
-    </script>
   </body>
 </html>

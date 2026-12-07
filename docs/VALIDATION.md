@@ -82,3 +82,25 @@ Generated transparent 64×64 PNG and 16/32/48/64px ICO from the existing eyes PN
 - Astro type checking, formatting and the static build passed. The build produced all seven pages and packaged all four original GIFs.
 - In the browser at 1346 and 1088 CSS pixels, all four decorations had rotated bounds clear of the title text, with no horizontal overflow. The 1346-pixel preview displayed all four assets. At 390 pixels, the decorations were hidden and no GIF background styles applied.
 - The compiled stylesheet keeps GIF backgrounds inside the wide-screen, reduced-motion-aware media query.
+
+## Interactive paper
+
+Checked the production build in desktop Chrome. All seven routes loaded. At 390, 768 and 1280 CSS pixels, the homepage fit the viewport horizontally and the primary action appeared in the first 800 pixels. No MP4 request occurred before activation. The NexArm video played, Escape restored focus to the lead figure, and the closed player released its source. The theme persisted across reload. The signal ran on intersection; reduced motion suppressed its animation and the dialog transition. With scripting disabled the poster linked directly to the MP4.
+
+Hallmark's homepage URL render and shared stylesheet check reported zero failures. Two editorial exceptions were retained: the next section can appear at the desktop fold, and the short abstract opens into full prose on request. The hover enlargement indicates playable or linked imagery; the play label supplies its own explicit foreground and background. Physical Safari and public deployment were outside this local verification.
+
+## Looping lead recording
+
+Astro type checks, formatting and the seven-route production build passed. In Chrome the visible NexArm preview started automatically and restarted after reaching the end. The pause/resume button worked; opening the dialog suspended the preview and closing it resumed playback. Scrolling offscreen paused the preview, and loading with reduced motion left its video source unset.
+
+## Animated capability tree
+
+Compared the native Tree README inventory against the named Swift Action and State declarations: all 134 actions and 43 states matched. The diagram also includes five documented native-only functions, the System root, 14 apps and six nested nodes. Chrome verified 203 node marks, 202 edges, changing selections, highlighted ancestors, manual pause, reduced-motion startup, all 182 directory entries and no horizontal page overflow at 390px. Formatting, Astro diagnostics and the seven-route build passed.
+
+## Luminous tree
+
+Inspected the production figure in Chrome at 1180px and 390px. Both layouts rendered all 202 edges, active glow paths and the selected path names without page overflow. Verified that the sample changes automatically, pausing retains the sample and reduced-motion startup keeps the tree still. Adjusted the root and Speech child labels after reviewing the screenshots.
+
+## Agent exchange and captions
+
+Checked the built component in desktop and mobile Chrome at 1180px and 390px. Both showed the Agent exchange, cycling endpoint captions and all tree branches. Verified the former bottom readout was removed, pausing held the selection, reduced motion started still, and neither viewport had horizontal document overflow. Screenshots were reviewed for caption and packet placement.

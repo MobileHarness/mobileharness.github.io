@@ -1,52 +1,93 @@
 <dialog id="media-dialog" aria-labelledby="dialog-title">
   <div class="dialog-top">
     <h2 id="dialog-title"></h2>
-    <button id="close-media" aria-label="Close video">
-      ✕
+    <button id="close-media" aria-label="Close video" autofocus>
+      Close
     </button>
   </div>
   <video controls playsinline preload="none"></video>
   <p class="caption">
-    Converted from the project’s existing GIF. Original sequence and timing; no
-    audio track.
+    Original project recording, converted from GIF. Silent playback.
   </p>
 </dialog>
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('#media-dialog')!;
   const player = dialog.querySelector('video')!;
-  document.addEventListener(
-    'play',
-    (event) => {
-      if (event.target instanceof HTMLVideoElement)
-        document.querySelectorAll('video').forEach((v) => {
-          if (v !== event.target) v.pause();
-        });
-    },
-    true,
-  );
-  document
-    .querySelectorAll<HTMLButtonElement>('[data-video]')
-    .forEach((button) =>
-      button.addEventListener('click', () => {
-        document.querySelectorAll('video').forEach((v) => v.pause());
-        dialog.querySelector('#dialog-title')!.textContent =
-          button.dataset.title || 'Demo';
-        player.src = button.dataset.video!;
-        dialog.showModal();
-        document.dispatchEvent(new Event('media-open'));
-        player.play().catch(() => {});
-      }),
-    );
-  document
-    .querySelector('#close-media')!
-    .addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let source: HTMLAnchorElement;
+  let animation: Animation | undefined;
+  let closing = false;
+
+  function transition(reverse: boolean) {
+    animation?.cancel();
+    if (reduced.matches) return;
+    const from = source.getBoundingClientRect();
+    const to = dialog.getBoundingClientRect();
+    const x = from.x + from.width / 2 - to.x - to.width / 2;
+    const y = from.y + from.height / 2 - to.y - to.height / 2;
+    const scale = Math.min(1, from.width / to.width, from.height / to.height);
+    const frames = [
+      { transform: `translate(${x}px,${y}px) scale(${scale})`, opacity: 0.2 },
+      { transform: 'none', opacity: 1 },
+    ];
+    animation = dialog.animate(reverse ? frames.reverse() : frames, {
+      duration: reverse ? 180 : 260,
+      easing: 'cubic-bezier(.2,.7,.2,1)',
+    });
+    return animation;
+  }
+  function close() {
+    if (closing) return;
+    closing = true;
     player.pause();
+    const exit = transition(true);
+    if (exit)
+      exit.finished.then(
+        () => dialog.close(),
+        () => dialog.close(),
+      );
+    else dialog.close();
+  }
+  document
+    .querySelectorAll<HTMLAnchorElement>('[data-video]')
+    .forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (
+          e.ctrlKey ||
+          e.metaKey ||
+          e.shiftKey ||
+          e.altKey ||
+          !dialog.showModal
+        )
+          return;
+        e.preventDefault();
+        source = link;
+        dialog.querySelector('#dialog-title')!.textContent =
+          link.dataset.title!;
+        player.poster = link.querySelector('img')!.currentSrc;
+        player.src = link.href;
+        dialog.showModal();
+        transition(false);
+        player.play().catch(() => {
+          /* Native controls remain available. */
+        });
+      });
+    });
+  dialog.querySelector('button')!.addEventListener('click', close);
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
+  dialog.addEventListener('close', () => {
+    closing = false;
     player.removeAttribute('src');
     player.load();
+    source.focus({ preventScroll: true });
+  });
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) animation?.cancel();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden)
-      document.querySelectorAll('video').forEach((v) => v.pause());
+    if (document.hidden) player.pause();
   });
 </script>

@@ -1,0 +1,208 @@
+{
+  "": {
+    "action": ["load", "unload", "set", "unset", "wait", "send"],
+    "state": ["GlobalState"]
+  },
+  "Album": {
+    "action": [
+      "back",
+      "list",
+      "open",
+      "openPhoto",
+      "pause",
+      "playVideo",
+      "resume",
+      "zoomPhoto"
+    ],
+    "state": ["catalog", "selection"]
+  },
+  "Editor": {
+    "action": [
+      "closeWorkspace",
+      "compareWithSavepoint",
+      "createSavepoint",
+      "createWorkspace",
+      "deleteWorkspace",
+      "describeWorkspace",
+      "openWorkspace",
+      "previewWorkspace",
+      "publishWorkspace",
+      "renameWorkspace",
+      "renderWorkspace",
+      "restoreSavepoint",
+      "resumeWorkspace",
+      "saveWorkspace",
+      "searchWorkspaces"
+    ]
+  },
+  "Editor.Files": {
+    "action": [
+      "applyEdits",
+      "closeFile",
+      "createFile",
+      "deleteFile",
+      "deleteTree",
+      "findText",
+      "listFiles",
+      "moveFile",
+      "openFile",
+      "prepareEdit",
+      "replaceText",
+      "viewLines"
+    ]
+  },
+  "Avatar": {
+    "action": [
+      "beginReplyTurn",
+      "finishTranscript",
+      "moveEyes",
+      "playCue",
+      "print",
+      "setTranscript",
+      "setVoiceState",
+      "vibrate"
+    ],
+    "state": ["conversation"]
+  },
+  "Camera": {
+    "action": [
+      "close",
+      "closeVision",
+      "configure",
+      "flip",
+      "flipVision",
+      "ignoreVideo",
+      "loadPreviewImage",
+      "open",
+      "openVision",
+      "retry",
+      "retryVision",
+      "saveAllPhotos",
+      "savePhoto",
+      "saveVideo",
+      "showPose",
+      "startRecording",
+      "stopRecording",
+      "takePhoto",
+      "unloadPreviewImage"
+    ],
+    "state": ["execution", "hardware", "presentation", "preview"],
+    "host": ["performAlbum"]
+  },
+  "Device": {
+    "state": [
+      "accessibility",
+      "applicationLanguage",
+      "audio",
+      "battery",
+      "clock",
+      "locale",
+      "network",
+      "permissions",
+      "thermal"
+    ]
+  },
+  "Diagnostics": {
+    "state": ["agents", "application", "gateway", "model", "storage"]
+  },
+  "Expression": {
+    "state": ["current"],
+    "action": ["express", "setExpression", "setLoading", "setReplyWaiting"]
+  },
+  "History": {
+    "action": ["clearLogs", "delete", "list", "read", "startNew", "summarize"],
+    "state": ["presentation"],
+    "host": ["readFull"]
+  },
+  "NexArm": {
+    "action": [
+      "aim",
+      "celebrate",
+      "control",
+      "dance",
+      "lookAround",
+      "moveMotor",
+      "nodHead",
+      "reset",
+      "resetMotor",
+      "setTracking",
+      "shakeBase",
+      "shakeHead",
+      "tiltWrist",
+      "waveWrist"
+    ],
+    "state": ["connection"]
+  },
+  "Settings": {
+    "state": ["settings", "speechCheck"]
+  },
+  "Settings.Bluetooth": {
+    "state": ["connection"],
+    "action": ["control", "readStatus", "showBluetoothHome"]
+  },
+  "Settings.Models": {
+    "action": [
+      "cancel",
+      "configureSpeech",
+      "download",
+      "remove",
+      "restoreSource",
+      "saveSource",
+      "snapshotResources"
+    ],
+    "state": ["inventory", "resources"]
+  },
+  "Settings.Provider": {
+    "state": ["confirmed"],
+    "action": ["discoverModels", "restoreSettings", "saveSettings"]
+  },
+  "Speech": {
+    "state": ["listening", "speaking"],
+    "host": ["prepare", "runDetection", "update"],
+    "action": ["setListening", "setSpeaking"]
+  },
+  "Speech.Detection": {
+    "state": ["status"]
+  },
+  "Speech.Playback": {
+    "action": ["setVolume", "speak"]
+  },
+  "Task": {
+    "action": ["begin", "finish"],
+    "state": ["current"]
+  },
+  "UI": {
+    "action": [
+      "close",
+      "dismissToast",
+      "endActivity",
+      "focus",
+      "inspect",
+      "inspectToast",
+      "maximize",
+      "minimize",
+      "move",
+      "operate",
+      "presentActivity",
+      "resize",
+      "restore",
+      "setActivityPresentation",
+      "showToast",
+      "snapshot",
+      "swipe",
+      "tap"
+    ],
+    "state": [
+      "components",
+      "island",
+      "navigation",
+      "screenshots",
+      "toast",
+      "windows"
+    ]
+  },
+  "Web": {
+    "action": ["browse", "inspect", "navigate", "snapshot", "tap"],
+    "state": ["pages", "screenshot"]
+  }
+}

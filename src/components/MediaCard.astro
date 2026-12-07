@@ -3,10 +3,11 @@ import { asset, type Media } from '../content';
 const { media } = Astro.props as { media: Media };
 ---
 
-<article class="media-card reveal">
+<article class="media-card">
   {media.kind === 'video' ? (
-    <button
-      class="media-open"
+    <a
+      href={asset(media.id + '.mp4')}
+      class="media-open recording"
       data-video={asset(`${media.id}.mp4`)}
       data-title={media.title}
       aria-label={`Play ${media.title}`}
@@ -18,8 +19,10 @@ const { media } = Astro.props as { media: Media };
         width="480"
         height="640"
       />
-      <span class="play">▶</span>
-    </button>
+      <span class="play-label">
+        <span aria-hidden="true">▷</span> Play recording
+      </span>
+    </a>
   ) : (
     <img
       src={asset(`${media.id}.webp`)}
@@ -30,7 +33,7 @@ const { media } = Astro.props as { media: Media };
     />
   )}
   <div class="media-copy">
-    <span class="eyebrow">
+    <span class="caption">
       {media.kind === 'video' ? 'Recorded animation' : 'App screenshot'}
     </span>
     <h3>{media.title}</h3>
