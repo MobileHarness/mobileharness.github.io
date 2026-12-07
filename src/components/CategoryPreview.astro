@@ -1,0 +1,70 @@
+---
+import { asset, type Media } from '../content';
+interface Props {
+  media: Media;
+}
+const { media } = Astro.props;
+const poster = asset(media.id + '.webp');
+---
+
+<div class="category-image">
+  {media.kind === 'video' ? (
+    <video
+      data-preview={asset(media.id + '.mp4')}
+      poster={poster}
+      aria-label={media.description}
+      muted
+      playsinline
+      loop
+      preload="none"
+    ></video>
+  ) : (
+    <img
+      src={poster}
+      width="480"
+      height="640"
+      loading="lazy"
+      alt={media.description}
+    />
+  )}
+</div>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const visible = new Set<HTMLVideoElement>();
+  const previews = document.querySelectorAll<HTMLVideoElement>(
+    'video[data-preview]',
+  );
+
+  function showPoster(video: HTMLVideoElement) {
+    if (video.hasAttribute('src')) {
+      video.removeAttribute('src');
+      video.load();
+    }
+  }
+
+  function sync(video: HTMLVideoElement) {
+    if (reduced.matches) {
+      showPoster(video);
+    } else if (visible.has(video) && !document.hidden) {
+      if (!video.hasAttribute('src')) video.src = video.dataset.preview!;
+      video.play().catch((error: DOMException) => {
+        if (error.name !== 'AbortError') showPoster(video);
+      });
+    } else {
+      video.pause();
+    }
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const video = entry.target as HTMLVideoElement;
+      if (entry.isIntersecting) visible.add(video);
+      else visible.delete(video);
+      sync(video);
+    }
+  });
+  previews.forEach((video) => observer.observe(video));
+  reduced.addEventListener('change', () => previews.forEach(sync));
+  document.addEventListener('visibilitychange', () => previews.forEach(sync));
+</script>

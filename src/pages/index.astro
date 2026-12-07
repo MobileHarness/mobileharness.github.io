@@ -3,6 +3,7 @@ import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import CategoryPreview from '../components/CategoryPreview.astro';
 import CapabilityTree from '../components/CapabilityTree.astro';
 import FeedbackLoop from '../components/FeedbackLoop.astro';
 import DemoShowcase from '../components/DemoShowcase.astro';
@@ -105,15 +106,7 @@ const diagrams = await Promise.all(
       <div class="category-grid">
         {categories.map((category) => (
           <a class="category-card" href={`${base}/demos/${category.slug}/`}>
-            <div class="category-image">
-              <img
-                src={asset(`${category.media[0].id}.webp`)}
-                width="480"
-                height="640"
-                loading="lazy"
-                alt={category.media[0].description}
-              />
-            </div>
+            <CategoryPreview media={category.media[0]} />
             <div class="category-copy">
               <h3>{category.title}</h3>
               <p>{category.subtitle}</p>

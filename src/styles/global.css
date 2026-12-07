@@ -348,7 +348,7 @@ figure {
   overflow: clip;
   padding: 0.85rem;
 }
-.category-image img {
+.category-image :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -497,7 +497,7 @@ dialog .caption {
   }
   .recording img,
   .diagram img,
-  .category-image img,
+  .category-image :is(img, video),
   .category-copy h3,
   .primary,
   .site-header nav a,
@@ -506,7 +506,7 @@ dialog .caption {
   }
   @media (hover: hover) {
     .recording:hover img,
-    .category-card:hover img {
+    .category-card:hover :is(img, video) {
       transform: translateY(-2px) scale(1.045);
     }
     .diagram:hover img {
@@ -527,7 +527,7 @@ dialog .caption {
   button:enabled:active {
     transform: scale(0.95);
   }
-  .category-card:active img,
+  .category-card:active :is(img, video),
   .recording:active img {
     transform: scale(0.985);
   }

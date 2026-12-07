@@ -48,11 +48,6 @@ function layout(path: string, depth: number) {
 }
 layout('', 0);
 const positions = new Map(points.map((point) => [point.path, point]));
-function curve(point: Point) {
-  const from = positions.get(point.parent)!;
-  const middle = (from.x + point.x) / 2;
-  return `M ${from.x} ${from.y} C ${middle} ${from.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-}
 // Fan the inventory around the root. Stagger terminal radii so adjacent
 // leaves form sprays of distinct endpoints instead of one vertical comb.
 const mid = row / 2;
@@ -123,6 +118,31 @@ const trunkExtension = 125;
 for (const point of points) {
   if (point.depth > 0) point.x += trunkExtension;
 }
+// Route each fan from ordered pins. Outer traces turn first, leaving a
+// separate horizontal run for each terminal and room for its neighbors.
+const traces = new Map<string, string>();
+for (const parent of points.filter((p) => p.kind === 'branch')) {
+  const children = points
+    .filter((p) => p.path && p.parent === parent.path)
+    .sort((a, b) => a.y - b.y);
+  children.forEach((child, index) => {
+    const lane =
+      children.length === 1 ? 0 : (2 * index) / (children.length - 1) - 1;
+    const pinY = parent.y + lane * (parent.depth === 0 ? 9 : 4);
+    const dx = child.x - parent.x;
+    const dy = child.y - pinY;
+    const diagonal = Math.min(Math.abs(dy), Math.abs(dx) * 0.74);
+    const turn =
+      parent.x +
+      (dx - Math.sign(dx) * diagonal) * (0.1 + 0.36 * (1 - Math.abs(lane)));
+    const elbowX = turn + Math.sign(dx) * diagonal;
+    const elbowY = pinY + Math.sign(dy) * diagonal;
+    traces.set(
+      child.path,
+      `M${parent.x} ${pinY} H${turn} L${elbowX} ${elbowY} V${child.y} H${child.x}`,
+    );
+  });
+}
 const rightmost = Math.max(...points.map((point) => point.x));
 const top = Math.min(...points.map((point) => point.y)) - 32;
 const bottom = Math.max(...points.map((point) => point.y)) + 32;
@@ -133,8 +153,8 @@ const agentX = -285;
 const agentRadius = 30;
 const rootX = positions.get('')!.x;
 const channelMid = (agentX + rootX) / 2;
-const callPath = `M${agentX + 24} 339 Q${channelMid} 314 ${rootX} 355`;
-const resultPath = `M${rootX} 355 Q${channelMid} 396 ${agentX + 24} 371`;
+const callPath = `M${agentX + 24} 339 h24 l12 -12 H${rootX - 42} l28 28 H${rootX}`;
+const resultPath = `M${rootX} 355 h-14 l-28 28 H${agentX + 60} l-12 -12 H${agentX + 24}`;
 const desktopView = centeredViewBox(agentX - agentRadius, rightmost, 192);
 const phoneView = centeredViewBox(
   agentX * 0.58 - agentRadius,
@@ -205,13 +225,13 @@ const kindName = {
           <path class="channel" d={`${callPath} ${resultPath}`} />
           <path class="packet call" pathLength="1" d={callPath} />
           <path class="packet result" pathLength="1" d={resultPath} />
-          <text class="call-label" x={channelMid} y="328" text-anchor="middle">
+          <text class="call-label" x={channelMid} y="318" text-anchor="middle">
             Call
           </text>
           <text
             class="result-label"
             x={channelMid}
-            y="397"
+            y="403"
             text-anchor="middle"
           >
             Result
@@ -258,7 +278,7 @@ const kindName = {
                     trunk: p.kind === 'branch' && p.depth === 1,
                   },
                 ]}
-                d={curve(p)}
+                d={traces.get(p.path)}
               />
             ))}
           {points.map((p) => (
@@ -273,12 +293,28 @@ const kindName = {
                 <g class="energy">
                   <path
                     class="bloom line"
-                    d={curve(p)}
+                    d={traces.get(p.path)}
                     pathLength="1"
                     filter="url(#fiber-glow)"
                   />
-                  <path class="filament line" d={curve(p)} pathLength="1" />
-                  <path class="pulse" d={curve(p)} pathLength="1" />
+                  <path
+                    class="filament line"
+                    d={traces.get(p.path)}
+                    pathLength="1"
+                  />
+                  <path class="pulse" d={traces.get(p.path)} pathLength="1" />
+                </g>
+              )}
+              {p.kind === 'branch' && (
+                <g
+                  transform={`translate(${p.x} ${p.y}) scale(${p.depth === 0 ? 1.85 : 1})`}
+                  class="board-chip"
+                >
+                  <path
+                    class="chip-pins"
+                    d="M-4 -9v3 M0 -9v3 M4 -9v3 M-4 6v3 M0 6v3 M4 6v3"
+                  />
+                  <path class="chip-body" d="M-7 -6h11l3 3v9H-7z" />
                 </g>
               )}
               <circle
@@ -337,13 +373,23 @@ const kindName = {
   </div>
 </section>
 <style>
+  .tree-section {
+    --tree-min-height: 30rem;
+    width: 100%;
+    height: max(var(--tree-min-height), 100vh);
+    height: max(var(--tree-min-height), 100dvh);
+  }
+  .theatre,
+  .field {
+    height: 100%;
+  }
   .theatre {
     position: relative;
     --overlay-inset: clamp(1.2rem, 3vw, 2.6rem);
     --sky: #09121b;
     --haze: #112735;
-    --wire: #59636b;
-    --trunk: #748089;
+    --wire: #576e73;
+    --trunk: #789491;
     --dot: #909b9f;
     --ink: #edf6f5;
     --quiet: #a9bec5;
@@ -400,14 +446,17 @@ const kindName = {
   .field {
     padding-block: clamp(0.75rem, 1.75vw, 1.75rem);
     overflow: clip;
-    touch-action: none;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
     cursor: grab;
-    background: radial-gradient(
-      ellipse at 38% 54%,
-      var(--haze),
-      transparent 65%
-    );
+    background:
+      radial-gradient(
+          circle,
+          color-mix(in srgb, var(--wire) 22%, transparent) 0.65px,
+          transparent 0.9px
+        )
+        0 0 / 18px 18px,
+      radial-gradient(ellipse at 38% 54%, var(--haze), transparent 65%);
   }
   .field.dragging {
     cursor: grabbing;
@@ -419,7 +468,7 @@ const kindName = {
   .tree {
     display: block;
     width: 100%;
-    height: clamp(24rem, 52vw, 42rem);
+    height: 100%;
     overflow: visible;
   }
   .twig,
@@ -440,22 +489,25 @@ const kindName = {
   .twig.trunk {
     stroke-width: 3.3;
   }
+  .chip-body {
+    fill: var(--sky);
+    stroke: var(--trunk);
+    stroke-width: 1;
+  }
+  .chip-pins {
+    fill: none;
+    stroke: var(--trunk);
+    stroke-width: 1.4;
+  }
+  .lit .chip-body,
+  .lit .chip-pins {
+    stroke: var(--signal);
+  }
   g[data-kind='branch'] {
-    --junction: 4.6px;
-    --core: 3.6px;
+    --core: 3px;
   }
-  g[data-kind='branch'][data-depth='1'] {
-    --junction: 6.5px;
+  g[data-depth='0'] {
     --core: 5px;
-  }
-  g[data-kind='branch'][data-depth='0'] {
-    --junction: 10px;
-    --core: 7px;
-  }
-  g[data-kind='branch'] .joint {
-    r: var(--junction);
-    stroke: var(--sky);
-    stroke-width: 1.5;
   }
   g[data-kind='branch'] .spark {
     r: var(--core);
@@ -476,7 +528,9 @@ const kindName = {
     font-weight: 650;
   }
   .joint {
-    fill: var(--dot);
+    fill: var(--sky);
+    stroke: var(--dot);
+    stroke-width: 1.1;
   }
   .energy,
   .flare,
@@ -752,9 +806,8 @@ const kindName = {
     }
   }
   @media (max-width: 640px) {
-    .tree {
-      height: auto;
-      aspect-ratio: 1000 / 740;
+    .tree-section {
+      --tree-min-height: 22rem;
     }
     .exchange .agent-content {
       scale: 1.724 1;
@@ -836,7 +889,12 @@ const kindName = {
   });
   field.addEventListener('pointermove', (e) => {
     if (drag?.id === e.pointerId)
-      pan(drag.startX + e.clientX - drag.x, drag.startY + e.clientY - drag.y);
+      pan(
+        drag.startX + e.clientX - drag.x,
+        e.pointerType === 'touch'
+          ? drag.startY
+          : drag.startY + e.clientY - drag.y,
+      );
   });
   field.addEventListener('lostpointercapture', (e) => {
     if (drag?.id !== e.pointerId) return;

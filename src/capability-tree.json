@@ -174,32 +174,30 @@
   "UI": {
     "action": [
       "close",
-      "dismissToast",
-      "endActivity",
       "focus",
       "inspect",
-      "inspectToast",
       "maximize",
       "minimize",
       "move",
       "operate",
-      "presentActivity",
       "resize",
       "restore",
-      "setActivityPresentation",
-      "showToast",
       "snapshot",
       "swipe",
       "tap"
     ],
-    "state": [
-      "components",
-      "island",
-      "navigation",
-      "screenshots",
-      "toast",
-      "windows"
-    ]
+    "state": ["components", "screenshots", "windows"]
+  },
+  "UI.Island": {
+    "state": ["current"],
+    "action": ["end", "present", "setPresentation"]
+  },
+  "UI.Navigation": {
+    "state": ["current"]
+  },
+  "UI.Toast": {
+    "action": ["dismiss", "inspect", "show"],
+    "state": ["visible"]
   },
   "Web": {
     "action": ["browse", "inspect", "navigate", "snapshot", "tap"],
