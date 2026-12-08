@@ -350,6 +350,7 @@ figure {
 .category-copy {
   container-type: inline-size;
   padding: 1rem 0 0;
+  text-align: center;
 }
 .category-copy h3 {
   font-size: clamp(1.125rem, min(8.4cqi, 1rem + 1vw), 1.875rem);
@@ -496,7 +497,6 @@ dialog .caption {
   .recording img,
   .diagram img,
   .category-image :is(img, video),
-  .category-copy h3,
   .primary,
   .site-header nav a,
   button {
@@ -509,9 +509,6 @@ dialog .caption {
     }
     .diagram:hover img {
       transform: scale(1.015);
-    }
-    .category-card:hover h3 {
-      transform: translateX(4px);
     }
     .primary:hover,
     .site-header nav a:hover {
