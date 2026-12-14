@@ -116,3 +116,7 @@ Compared the JSON snapshot with the local Swift declarations and checked the Vis
 ## Particle travel timing
 
 On the production build in Chrome at 390px and 1440px, computed animation durations were 150 ms for both Agent packets and branch pulses. Branch pulses ran forward for calls and in reverse for Events. Event fade-out began at 1200 ms and the pause control suspended the active pulse.
+
+## Core Technologies diagram viewer
+
+Tested all three diagrams in the production build in Chrome at 320, 390, 740 and 1360 pixels, including a landscape viewport, dark mode and reduced motion. Checked versioned sources, initial fit, zoom to 600%, reset, mouse drag, Escape, backdrop and close button dismissal, scroll preservation and focus restoration. Chrome touch emulation verified horizontal panning, and a script-free click opened the SVG directly. No physical device test was run.

@@ -383,6 +383,7 @@ figure {
   margin-bottom: 1rem;
 }
 .diagram {
+  cursor: zoom-in;
   display: block;
   background: var(--diagram);
 }

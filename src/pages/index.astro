@@ -1,4 +1,5 @@
 ---
+import DiagramDialog from '../components/DiagramDialog.astro';
 import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -130,6 +131,8 @@ const diagrams = await Promise.all(
             <figure>
               <a
                 class="diagram"
+                data-title={title}
+                aria-haspopup="dialog"
                 href={url}
                 aria-label={`View full-size diagram: ${title}`}
               >
@@ -146,6 +149,7 @@ const diagrams = await Promise.all(
         ))}
       </div>
     </section>
+    <DiagramDialog />
     <section id="citation" class="container section citation-section">
       <div>
         <h2>Cite MobileHarness.</h2>

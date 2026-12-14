@@ -178,3 +178,7 @@ Refresh src/capability-tree.json from the local Actions/Tree inventory and Swift
 ## Faster particle travel
 
 Use a single 150 ms travel time for both Agent links and every branch segment in CapabilityTree.astro. Align endpoint flashes and State arrivals with the faster pulses. Keep captions readable by holding the completed path before fade-out. Check computed durations and direction for calls, results and Events in Chrome.
+
+## Core Technologies diagram viewer
+
+Keep the versioned SVG links in src/pages/index.astro for modified clicks and script-free viewing. Mount one DiagramDialog.astro on the homepage. Open the selected diagram at a fitted size in a native modal with zoom, reset, mouse drag and native touch scrolling. Preserve its title and alternative text, keyboard dismissal, scroll position and focus. Reuse global dialog and backdrop styles without changing video playback. Check all three sources and compact screens.
