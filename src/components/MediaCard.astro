@@ -1,6 +1,10 @@
 ---
 import { asset, type Media } from '../content';
-const { media } = Astro.props as { media: Media };
+interface Props {
+  media: Media;
+  cover?: string;
+}
+const { media, cover } = Astro.props;
 ---
 
 <article class="media-card">
@@ -24,13 +28,22 @@ const { media } = Astro.props as { media: Media };
       </span>
     </a>
   ) : (
-    <img
-      src={asset(`${media.id}.webp`)}
-      alt={media.description}
-      loading="lazy"
-      width="480"
-      height="640"
-    />
+    <a
+      class="media-open recording"
+      href={asset(media.id + '.webp')}
+      data-image
+      data-title={media.title}
+      aria-haspopup="dialog"
+      aria-label={`Enlarge ${media.title}`}
+    >
+      <img
+        src={asset(media.id + '.webp')}
+        alt={media.description}
+        loading="lazy"
+        width="480"
+        height="1043"
+      />
+    </a>
   )}
   <div class="media-copy">
     <span class="caption">
@@ -38,5 +51,18 @@ const { media } = Astro.props as { media: Media };
     </span>
     <h3>{media.title}</h3>
     <p>{media.description}</p>
+    {cover && (
+      <a
+        class="text-link"
+        href={asset(cover + '.gif')}
+        data-image
+        data-title={media.title}
+        aria-haspopup="dialog"
+      >
+        {media.kind === 'video'
+          ? 'View GIF excerpt'
+          : 'View app screenshots as a GIF'}
+      </a>
+    )}
   </div>
 </article>

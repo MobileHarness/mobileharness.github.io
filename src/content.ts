@@ -20,32 +20,12 @@ const video = (id: string, title: string, description: string): Media => ({
 });
 export const categories = [
   {
-    slug: 'robotics',
-    label: '01',
-    title: 'Robotics',
-    subtitle: 'A phone at the heart of the robot.',
-    description:
-      'Connect an iPhone to a supported NexArm robotic arm. Agent requests become bounded device operations, with actual outcomes returned to the decision loop.',
-    media: [
-      video(
-        'nexarm-control-demo',
-        'NexArm Control',
-        'A phone mounted on NexArm during an Assistant interaction.',
-      ),
-      video(
-        'nexarm-motion-demo',
-        'From Intent to Motion',
-        'NexArm moves the mounted phone. Supported hardware and explicit device authorization are required.',
-      ),
-    ],
-  },
-  {
     slug: 'voice',
-    label: '02',
-    title: 'Voice Interaction',
-    subtitle: 'A conversation with the world.',
+    title: 'Multimodal Interaction',
+    subtitle: 'See, hear, and talk in real time.',
     description:
-      'Speak to the Assistant, follow live captions, and receive spoken responses with expressive eyes. Interruption handling depends on the audio route and configured Decision model.',
+      'Press and hold the eyes to start a conversation. Watch captions appear as you speak and see how the Assistant responds with speech and expressions. Interruption support depends on the audio route and model.',
+    cover: 'start-listening-demo',
     media: [
       video(
         'start-listening-demo',
@@ -60,13 +40,43 @@ export const categories = [
     ],
   },
   {
-    slug: 'photography',
-    label: '03',
-    title: 'Photography & Album',
-    subtitle: 'Capture the moment. Keep the result.',
+    slug: 'robotics',
+    title: 'Embodied Robotics',
+    subtitle: 'Give your phone a physical body.',
     description:
-      'Use camera controls or voice requests for supported photo and video operations. Review captured media in the app album. Autonomous composition and camera movement remain separate future work.',
+      'Connect an iPhone to a supported NexArm robotic arm. See the mounted phone move during a conversation. Device commands require explicit authorization.',
+    cover: 'nexarm-motion-demo',
     media: [
+      video(
+        'nexarm-motion-demo',
+        'From Intent to Motion',
+        'NexArm moves the mounted phone. Supported hardware and explicit device authorization are required.',
+      ),
+      video(
+        'nexarm-control-demo',
+        'NexArm Control',
+        'A phone mounted on NexArm during an Assistant interaction.',
+      ),
+    ],
+  },
+  {
+    slug: 'interaction',
+    title: 'Interactive Apps',
+    subtitle: 'Control apps through conversation.',
+    description:
+      'Ask the Assistant to take a photo, review it in the album, or browse the web. Keep the browser and Writer open side by side, then minimize both with a voice request.',
+    cover: 'interactive-apps',
+    media: [
+      image(
+        'interactive-multiwindow',
+        'A Connected Workspace',
+        'Browser and Writer windows displayed together.',
+      ),
+      image(
+        'interactive-minimized-windows',
+        'Control the Workspace',
+        'Windows minimized after a voice request.',
+      ),
       image(
         'photography-camera',
         'Camera Workspace',
@@ -77,15 +87,20 @@ export const categories = [
         'Your Captured Media',
         'Browse saved photos in the app album.',
       ),
+      image(
+        'web-browsing',
+        'Browse with the Assistant',
+        'Search results displayed in the native app’s browser window.',
+      ),
     ],
   },
   {
     slug: 'creation',
-    label: '04',
-    title: 'Creative Collaboration',
-    subtitle: 'One conversation. More possibilities.',
+    title: 'Coding & Creation',
+    subtitle: 'Turn ideas into code, documents, and visuals.',
     description:
-      'Assistant delegates authoring work to Writer, which owns its context and workspace. Create illustrated articles, diagrams and interactive content, then refine or reopen the result.',
+      'Ask Writer to illustrate an article or turn a process into a flowchart. Reopen the workspace to refine the result. For code, Vim supports file searches, split windows and edits within the workspace.',
+    cover: 'writer-drawing-demo',
     media: [
       video(
         'writer-drawing-demo',
@@ -101,41 +116,6 @@ export const categories = [
         'writer-visual-flowchart',
         'Visual Explanations',
         'A generated processing flowchart reopened from saved work.',
-      ),
-    ],
-  },
-  {
-    slug: 'web',
-    label: '05',
-    title: 'Web Browsing',
-    subtitle: 'Bring the web into the conversation.',
-    description:
-      'Open and read HTTP or HTTPS pages in an in-app browser. The browsing skill can extract text, inspect screenshots and navigate within its supported scope.',
-    media: [
-      image(
-        'web-browsing',
-        'Browse with the Assistant',
-        'Search results displayed in the native app’s browser window.',
-      ),
-    ],
-  },
-  {
-    slug: 'interaction',
-    label: '06',
-    title: 'Multiwindow Interaction',
-    subtitle: 'Tools that share your workspace.',
-    description:
-      'Keep browser and Writer windows together, follow ongoing work, and use supported window controls through the Assistant.',
-    media: [
-      image(
-        'interactive-multiwindow',
-        'A Connected Workspace',
-        'Browser and Writer windows displayed together.',
-      ),
-      image(
-        'interactive-minimized-windows',
-        'Control the Workspace',
-        'Windows minimized after a voice request.',
       ),
     ],
   },

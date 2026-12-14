@@ -10,13 +10,20 @@ function strand(lane: number, phase: number, amplitude: number) {
     S 860 ${bend(520 + lane * 12, 3.6)}, 1020 ${bend(356 + lane * 5, 4.5)}
     S 1180 ${bend(80 + lane * 8, 5.2)}, 1260 ${bend(125 + lane * 3, 5.8)}`;
 }
-// Fixed sky positions keep the composition stable on resize and reload.
-const dustLayers = [29, 17].map((count, layer) =>
-  Array.from({ length: count }, (_, i) => ({
-    x: `${(i * 47 + i * i * 3 + layer * 29 + 7) % 101}%`,
-    y: `${(i * 23 + i * i * 7 + layer * 13 + 5) % 97}%`,
-    radius: layer ? 1.25 : 0.8,
-  })),
+// Deterministic positions avoid rearranging stars on each build.
+const scatter = (n: number) => {
+  const value = Math.sin(n * 73.17) * 43758.5453;
+  return value - Math.floor(value);
+};
+const dustLayers = [112, 62, 26].map((count, layer) =>
+  Array.from({ length: count }, (_, i) => {
+    const seed = layer * 300 + i * 2;
+    return {
+      x: `${(scatter(seed + 1) * 100).toFixed(2)}%`,
+      y: `${(scatter(seed + 2) * 100).toFixed(2)}%`,
+      radius: [0.8, 1.2, 1.65][layer],
+    };
+  }),
 );
 const beat = 1.3;
 const orbit = { x: 106, y: 79, rx: 88, ry: 43, tilt: -12 };
@@ -29,43 +36,81 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     name,
     x: orbit.x + x * Math.cos(tilt) - y * Math.sin(tilt),
     y: orbit.y + x * Math.sin(tilt) + y * Math.cos(tilt),
-    labelOffset: i === 0 ? -14 : 21,
+    labelOffset: i === 0 ? -14 : 24,
   };
 });
 ---
 
 <div class="loop-field" style={`--cycle:${beat * stages.length}s`}>
   <svg class="firmament" aria-hidden="true">
-    {dustLayers.map((layer) => (
+    <defs>
+      <path
+        id="star-rays"
+        d="M0 -7 Q.6 -.7 5 0 Q.6 .7 0 7 Q-.6 .7 -5 0 Q-.6 -.7 0 -7"
+      />
+    </defs>
+    {dustLayers.map((layer, depth) => (
       <g class="dust">
-        {layer.map(({ x, y, radius }) => (
-          <circle cx={x} cy={y} r={radius} />
-        ))}
+        {layer.map(({ x, y, radius }, i) =>
+          depth === 2 && i % 2 === 0 ? (
+            <use
+              class="star"
+              href="#star-rays"
+              x={x}
+              y={y}
+              style={`animation-delay:-${i * 0.73}s`}
+            />
+          ) : (
+            <circle cx={x} cy={y} r={radius} />
+          ),
+        )}
       </g>
     ))}
   </svg>
+  <span class="meteor" aria-hidden="true"></span>
+  <span class="meteor" aria-hidden="true"></span>
   <svg
     class="ambient"
     aria-hidden="true"
     viewBox="0 0 1200 600"
     preserveAspectRatio="none"
   >
-    {Array.from({ length: 14 }, (_, i) => {
-      const lane = i - 6.5;
-      const poses = Array.from(
-        { length: 8 },
-        (_, step) =>
-          `--pose-${step}:path('${strand(lane, (step * Math.PI) / 4, 62).replace(/\s+/g, ' ')}')`,
-      );
-      return (
-        <path
-          class="wave"
-          d={strand(lane, 0, 0)}
-          style={poses.join(';')}
-          vector-effect="non-scaling-stroke"
+    <defs>
+      <linearGradient id="field-ink">
+        <stop stop-color="var(--violet)" stop-opacity=".32" />
+        <stop offset=".38" stop-color="var(--accent)" />
+        <stop offset=".64" stop-color="var(--aqua)" />
+        <stop offset=".85" stop-color="var(--violet)" />
+        <stop offset="1" stop-color="var(--accent)" />
+      </linearGradient>
+    </defs>
+    <g class="ribbons">
+      {Array.from({ length: 14 }, (_, i) => {
+        const lane = i - 6.5;
+        const poses = Array.from(
+          { length: 8 },
+          (_, step) =>
+            `--pose-${step}:path('${strand(lane, (step * Math.PI) / 4, 82).replace(/\s+/g, ' ')}')`,
+        );
+        return (
+          <path
+            class="wave"
+            id={`ribbon-${i}`}
+            pathLength="1"
+            d={strand(lane, 0, 0)}
+            style={poses.join(';')}
+            vector-effect="non-scaling-stroke"
+          />
+        );
+      })}
+      {[2, 7, 11].map((i, j) => (
+        <use
+          class="current"
+          href={`#ribbon-${i}`}
+          style={`animation-delay:-${j * 1.27}s`}
         />
-      );
-    })}
+      ))}
+    </g>
   </svg>
   <svg
     class="feedback-loop"
@@ -82,17 +127,6 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
       <clipPath id="earth-limb">
         <circle r="22" />
       </clipPath>
-      <linearGradient
-        id="field-ink"
-        x1="0"
-        x2="1"
-        gradientUnits="objectBoundingBox"
-      >
-        <stop class="tint" stop-opacity="0" />
-        <stop class="tint" offset=".52" stop-opacity=".32" />
-        <stop class="tint" offset=".82" stop-opacity=".65" />
-        <stop class="tint" offset="1" stop-opacity="0" />
-      </linearGradient>
     </defs>
     <g aria-hidden="true">
       <ellipse
@@ -166,14 +200,24 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
 </div>
 <style>
   .loop-field {
+    --violet: light-dark(#7751e9, #b69aff);
+    --aqua: light-dark(#009bbe, #54ffeb);
+    --starlight: light-dark(#3078db, #e6f8ff);
+    --sky-mask: linear-gradient(110deg, #0008, #0003 32%, #000 56%);
     position: absolute;
-    inset: 0;
+    inset: calc(-1 * var(--header-height)) 0 0;
     z-index: -1;
     contain: paint;
+    content-visibility: auto;
     transform: translateZ(0);
     pointer-events: none;
     overflow: clip;
     background:
+      radial-gradient(
+        ellipse at 82% 29%,
+        light-dark(#93baff66, #21439780),
+        transparent 46%
+      ),
       radial-gradient(ellipse at 61% 39%, var(--gravity-mist), transparent 45%),
       radial-gradient(
         ellipse at 87% 72%,
@@ -190,11 +234,35 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
   }
   .firmament {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: var(--accent);
-    opacity: 0.45;
+    inset: -10%;
+    width: 120%;
+    height: 120%;
+    fill: var(--starlight);
+    mask-image: var(--sky-mask);
+  }
+  .dust {
+    opacity: 0.58;
+  }
+  .dust:last-child {
+    opacity: 0.92;
+  }
+  .star {
+    filter: drop-shadow(0 0 3px var(--accent));
+  }
+  .meteor {
+    position: absolute;
+    top: 3%;
+    left: 86%;
+    width: clamp(5rem, 10vw, 11rem);
+    height: 2px;
+    border-radius: 100%;
+    background: linear-gradient(to right, var(--starlight), transparent);
+    box-shadow: 0 0 8px var(--gravity-mist);
+    opacity: 0;
+  }
+  .meteor + .meteor {
+    top: 35%;
+    left: 65%;
   }
   .gravity-contours {
     fill: none;
@@ -217,29 +285,57 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
   .feedback-loop {
     position: absolute;
     left: calc(var(--page-gutter) + min(43%, 32rem));
-    top: 10%;
-    width: min(24%, 18.5rem);
+    /* Clear the navigation links as the desktop columns narrow. */
+    top: clamp(2.25rem, 15rem - 20vw, 3.5rem);
+    width: min(22%, 17.5rem);
     height: auto;
     overflow: visible;
   }
   .ambient {
+    mask-image: linear-gradient(105deg, #0003, #0001 32%, #000b 51%, black 69%);
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
   @media (max-width: 760px) {
+    .loop-field {
+      --sky-mask: linear-gradient(#0008, #0002 32%, #000 57%);
+    }
+    .ambient {
+      mask-image: linear-gradient(
+        #0005,
+        #0008 14%,
+        #0002 32%,
+        #0002 54%,
+        black 69%
+      );
+    }
+    .ribbons {
+      /* Map the 1200 × 600 drawing from bottom to top in portrait. */
+      transform: matrix(0, -0.5, -2, 0, 1200, 600);
+    }
+    .meteor {
+      top: 46%;
+    }
+    .meteor + .meteor {
+      top: 70%;
+    }
+    .dust:first-of-type {
+      display: none;
+    }
     .feedback-loop {
       left: auto;
       right: var(--page-gutter);
-      top: clamp(2rem, 4vw, 4rem);
-      width: 35%;
+      top: calc(var(--header-height) + var(--flight-height) * 0.41);
+      transform: translateY(-50%);
+      width: min(44%, var(--flight-height) * 1.55);
     }
   }
-  @media (max-width: 360px) {
+  @media (max-width: 760px) and (max-height: 700px) {
     .feedback-loop {
-      width: 29%;
-      right: 0.5rem;
+      width: min(44%, var(--flight-height) * 1.4);
+      top: calc(var(--header-height) + var(--flight-height) * 0.46);
     }
   }
   .field-halo {
@@ -247,9 +343,17 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
   }
   .wave {
     fill: none;
-    stroke: url(#field-ink);
-    stroke-width: 0.72;
-    opacity: 0.42;
+    stroke: var(--line-color, url(#field-ink));
+    stroke-width: var(--line-width, 1);
+    opacity: var(--line-opacity, 0.58);
+  }
+  .current {
+    display: none;
+    --line-width: 2.4px;
+    --line-color: light-dark(#299fff, #bfffff);
+    --line-opacity: 1;
+    stroke-dasharray: 0.06 0.94;
+    filter: drop-shadow(0 0 3px var(--aqua));
   }
   .orbit-line {
     fill: none;
@@ -290,22 +394,56 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
   text {
     fill: var(--text);
     text-anchor: middle;
-    font: 550 13px var(--body);
+    font: 550 16px var(--body);
   }
   @media (prefers-reduced-motion: no-preference) {
     .dust {
-      animation: cosmic-drift 22s ease-in-out infinite alternate;
+      animation: cosmic-drift 26s ease-in-out infinite alternate;
     }
-    .dust + .dust {
+    .dust:nth-of-type(2) {
       animation-duration: 16s;
       animation-direction: alternate-reverse;
     }
+    .dust:last-child {
+      animation-duration: 11s;
+    }
+    .star {
+      animation: twinkle 3.6s ease-in-out infinite;
+    }
+    .meteor {
+      animation: shooting-star 9s linear infinite;
+    }
+    .meteor + .meteor {
+      animation-delay: -4.5s;
+    }
+    @keyframes shooting-star {
+      from {
+        transform: rotate(-26deg);
+      }
+      3% {
+        opacity: 0.94;
+      }
+      14%,
+      100% {
+        opacity: 0;
+        transform: translate(-34vw, 16.6vw) rotate(-26deg);
+      }
+    }
+    @keyframes twinkle {
+      0%,
+      100% {
+        opacity: 0.12;
+      }
+      45% {
+        opacity: 1;
+      }
+    }
     @keyframes cosmic-drift {
       from {
-        transform: translate(-5px, 2px);
+        transform: translate(-6%, 4%);
       }
       to {
-        transform: translate(8px, -5px);
+        transform: translate(6%, -4%);
       }
     }
     .gravity-contours {
@@ -320,7 +458,19 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
       }
     }
     .wave {
-      animation: ribbon-current 9s linear infinite;
+      animation: ribbon-current 6s linear infinite;
+    }
+    .current {
+      display: inline;
+      animation: glint 3.8s linear infinite;
+    }
+    @keyframes glint {
+      from {
+        stroke-dashoffset: 0.08;
+      }
+      to {
+        stroke-dashoffset: -0.92;
+      }
     }
     @keyframes ribbon-current {
       0%,

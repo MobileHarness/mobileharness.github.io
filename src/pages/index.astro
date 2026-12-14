@@ -4,11 +4,11 @@ import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import CategoryPreview from '../components/CategoryPreview.astro';
+import FeatureCarousel from '../components/FeatureCarousel.astro';
 import CapabilityTree from '../components/CapabilityTree.astro';
 import FeedbackLoop from '../components/FeedbackLoop.astro';
 import DemoShowcase from '../components/DemoShowcase.astro';
-import { categories, asset, base, citation } from '../content';
+import { asset, citation } from '../content';
 
 const figures = [
   {
@@ -82,7 +82,7 @@ const diagrams = await Promise.all(
           </p>
           <div class="hero-actions">
             <a class="primary" href="#demos">
-              <Icon name="play" /> Explore demos
+              <Icon name="play" /> Explore features
             </a>
             <a class="primary cite" href="#citation">
               <Icon name="quote" /> Cite this project
@@ -93,22 +93,7 @@ const diagrams = await Promise.all(
       <DemoShowcase />
     </section>
     <CapabilityTree />
-    <section id="demos" class="container section">
-      <div class="section-heading">
-        <h2>Capability Index</h2>
-      </div>
-      <div class="category-grid">
-        {categories.map((category) => (
-          <a class="category-card" href={`${base}/demos/${category.slug}/`}>
-            <CategoryPreview media={category.media[0]} />
-            <div class="category-copy">
-              <h3>{category.title}</h3>
-              <p>{category.subtitle}</p>
-            </div>
-          </a>
-        ))}
-      </div>
-    </section>
+    <FeatureCarousel />
     <section id="design" class="container section">
       <div class="section-heading">
         <div>
@@ -148,35 +133,84 @@ const diagrams = await Promise.all(
           </article>
         ))}
       </div>
+      <section id="citation" class="citation-section">
+        <div>
+          <h2>Cite MobileHarness.</h2>
+          <p>
+            Software project citation. Formal paper metadata will be added when
+            available.
+          </p>
+          <a
+            class="text-link"
+            href="https://github.com/devilyouwei/MobileHarness"
+          >
+            Explore source & documentation
+          </a>
+        </div>
+        <div class="citation-box">
+          <div class="citation-toolbar">
+            <span>Software BibTeX</span>
+            <button id="copy-citation">Copy</button>
+            <span id="copy-status" role="status"></span>
+          </div>
+          <pre><code id="citation-text">{citation}</code></pre>
+        </div>
+      </section>
     </section>
     <DiagramDialog />
-    <section id="citation" class="container section citation-section">
-      <div>
-        <h2>Cite MobileHarness.</h2>
-        <p>
-          Software project citation. Formal paper metadata will be added when
-          available.
-        </p>
-        <a
-          class="text-link"
-          href="https://github.com/devilyouwei/MobileHarness"
-        >
-          Explore source & documentation
-        </a>
-      </div>
-      <div class="citation-box">
-        <div class="citation-toolbar">
-          <span>Software BibTeX</span>
-          <button id="copy-citation">Copy</button>
-          <span id="copy-status" role="status"></span>
-        </div>
-        <pre><code id="citation-text">{citation}</code></pre>
-      </div>
-    </section>
   </main>
   <SiteFooter />
 </BaseLayout>
 <script>
+  // Short wheel ticks can snap straight back to the same section. Only
+  // assist at a boundary, leaving tall sections and trackpad pans native.
+  const stops = Array.from(document.querySelectorAll('main > section, footer'));
+  let lastStep = 0;
+  let direction = 0;
+  window.addEventListener(
+    'wheel',
+    (event) => {
+      if (
+        !event.cancelable ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+
+      const step = Math.sign(event.deltaY);
+      const now = performance.now();
+      if (step === direction && now - lastStep < 160) {
+        event.preventDefault();
+        lastStep = now;
+        return;
+      }
+      if (
+        event.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+        Math.abs(event.deltaY) < 60
+      )
+        return;
+
+      const down = step > 0;
+      const edge = down ? document.documentElement.clientHeight : 0;
+      const index = stops.findIndex(
+        (section) => Math.abs(section.getBoundingClientRect().top - edge) < 2,
+      );
+      if (index < 1) return;
+      event.preventDefault();
+      lastStep = now;
+      direction = step;
+      const target = stops[down ? index : index - 1];
+      target.scrollIntoView({
+        block: down && target.tagName !== 'FOOTER' ? 'start' : 'end',
+      });
+    },
+    { passive: false },
+  );
+
   document
     .querySelector('#copy-citation')
     ?.addEventListener('click', async () => {

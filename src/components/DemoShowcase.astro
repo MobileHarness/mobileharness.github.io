@@ -1,12 +1,14 @@
 ---
 import { asset, base } from '../content';
 
-const robots = [
-  ['rover', 'Animated AI Rover Head Scan.gif'],
-  ['drone', 'Animated Drone Delivering Mobile AI.gif'],
-  ['arm', 'Dancing Mobile AI Robot Arm.gif'],
-  ['walker', 'White Robot Walking Animation.gif'],
-];
+const robots = {
+  flight: [['drone', 'Animated Drone Delivering Mobile AI.gif']],
+  ground: [
+    ['rover', 'Animated AI Rover Head Scan.gif'],
+    ['arm', 'Dancing Mobile AI Robot Arm.gif'],
+    ['walker', 'walker-steps.webp'],
+  ],
+};
 ---
 
 <div class="lead-figure">
@@ -15,14 +17,20 @@ const robots = [
     href={`${base}/demos/robotics/`}
     aria-label="Explore robotics demos"
   >
-    {robots.map(([name, file]) => (
-      <picture class={name}>
-        <source
-          media="(prefers-reduced-motion: no-preference)"
-          srcset={encodeURI(asset(file))}
-        />
-        <img src={asset(name + '-still.png')} alt="" />
-      </picture>
+    {Object.entries(robots).map(([group, members]) => (
+      <div class={group}>
+        {members.map(([name, file]) => (
+          <div class={name}>
+            <picture>
+              <source
+                media="(prefers-reduced-motion: no-preference)"
+                srcset={encodeURI(asset(file))}
+              />
+              <img src={asset(name + '-still.png')} alt="" />
+            </picture>
+          </div>
+        ))}
+      </div>
     ))}
   </a>
 </div>
@@ -32,16 +40,24 @@ const robots = [
     display: grid;
   }
   .robot-stage {
-    transform: translateZ(0);
+    container-type: size;
     isolation: isolate;
     position: relative;
     width: 100%;
     min-height: 0;
   }
-  picture {
+
+  .flight,
+  .ground {
+    display: contents;
+  }
+  .robot-stage > div > div {
     position: absolute;
-    display: grid;
-    place-items: center;
+  }
+  picture {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   picture img {
     width: 100%;
@@ -49,25 +65,211 @@ const robots = [
     object-fit: contain;
   }
   .drone {
-    inset: 0 12% auto 50%;
-    aspect-ratio: 256 / 220;
-    transform: rotate(17deg);
-  }
-  .rover {
-    inset: 20% 57% 43% 3%;
-    transform: rotate(-12deg);
-  }
-  @media (min-width: 761px) and (max-width: 1100px) {
-    .rover {
-      translate: 0 1.5rem;
-    }
+    width: 37%;
+    height: 26%;
+    left: 29%;
+    top: calc(1% - var(--hero-padding));
   }
   .arm {
-    inset: 62% 36% 4% 17%;
-    transform: rotate(9deg);
+    left: 58%;
+    top: 32%;
+    width: 42%;
+    height: 37%;
   }
   .walker {
-    inset: 42% 3% 21% 65%;
-    transform: rotate(-7deg);
+    left: 15%;
+    top: 55%;
+    translate: -50% -50%;
+    aspect-ratio: 2 / 3;
+    /* Leave an open circle inside the path, even when the head points down. */
+    --radius: min(24cqw, 17cqh);
+    width: calc(var(--radius) * 0.92);
+  }
+  @media (min-width: 1051px) and (min-aspect-ratio: 17/10) {
+    .drone {
+      height: 23%;
+    }
+    .walker {
+      top: 51%;
+    }
+  }
+  @media (min-width: 1500px) {
+    .walker {
+      left: 16%;
+      --radius: 23cqw;
+    }
+  }
+  @media (min-width: 761px) and (max-width: 1050px) {
+    .walker {
+      left: 18%;
+      --radius: 22cqw;
+    }
+  }
+  @media (max-width: 760px) {
+    /* The hero contains the flight lane. Only the ground scene takes up
+       a grid row below the copy. */
+    .lead-figure,
+    .robot-stage {
+      position: static;
+    }
+    .robot-stage {
+      container-type: normal;
+      display: grid;
+    }
+    .flight,
+    .ground {
+      display: block;
+      container-type: size;
+    }
+    .flight {
+      position: absolute;
+      inset: 0 auto auto var(--page-gutter);
+      width: 44%;
+      height: var(--flight-height);
+      pointer-events: none;
+    }
+    .ground {
+      position: relative;
+    }
+    .drone {
+      top: -2%;
+      height: 78%;
+      width: min(58%, 86cqh);
+      left: 27%;
+      pointer-events: auto;
+    }
+    .arm {
+      left: 61%;
+      width: 35%;
+      top: 16%;
+      height: 40%;
+    }
+    .walker {
+      left: 26%;
+      top: 35%;
+      --radius: min(16cqw, 18cqh);
+    }
+  }
+  .rover {
+    inset: 71% 0 0 28%;
+  }
+  .rover picture {
+    width: 38cqw;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .drone {
+      animation: fly 13s ease-in-out infinite;
+    }
+    .drone picture {
+      animation: hover-flight 2.6s ease-in-out infinite;
+    }
+    .walker {
+      --stride: 1760ms;
+      animation: orbit-sectors calc(6 * var(--stride)) steps(6) infinite;
+    }
+    .walker picture {
+      overflow: clip;
+      animation: walk-pair var(--stride) ease-in-out infinite;
+    }
+    .walker picture img {
+      width: 1600%;
+      max-width: none;
+      animation: walk-frames var(--stride) steps(16) infinite;
+    }
+    /* Align the clipping lane with the viewport edges, outside the text. */
+    .rover {
+      inset: auto calc(-1 * max(4vw, (100vw - var(--measure)) / 2))
+        calc(1px - var(--hero-padding)) auto;
+      width: 100vw;
+      pointer-events: none;
+      height: var(--lane-height);
+      container-type: inline-size;
+      overflow: clip;
+    }
+    .rover picture {
+      width: auto;
+      aspect-ratio: 312 / 306;
+      /* All 16 frames have at least five transparent rows below the wheels. */
+      translate: 0 calc(100% * 5 / 306);
+      pointer-events: auto;
+      animation: drive 13s linear -8.6s infinite;
+    }
+    @media (max-width: 760px) {
+      .rover {
+        right: calc(-1 * var(--page-gutter));
+        height: 28%;
+      }
+      .rover picture {
+        animation-duration: 8s;
+        animation-delay: -3.2s;
+      }
+    }
+    @keyframes drive {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(100cqw);
+      }
+    }
+    /* Each sector starts exactly where the previous pair of steps ended. */
+    @keyframes orbit-sectors {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(-360deg);
+      }
+    }
+    @keyframes walk-frames {
+      to {
+        transform: translateX(-100%);
+      }
+    }
+    /* One frame spans 6.25%. Hold for foot contact and the standing frames. */
+    @keyframes walk-pair {
+      0%,
+      12.5% {
+        transform: rotate(0deg) translateY(var(--radius));
+      }
+      37.5%,
+      43.75% {
+        transform: rotate(-30deg) translateY(var(--radius));
+      }
+      75%,
+      100% {
+        transform: rotate(-60deg) translateY(var(--radius));
+      }
+    }
+    @keyframes fly {
+      0%,
+      100% {
+        transform: translate(-15cqw, 1cqh) rotate(-4deg);
+      }
+      24% {
+        transform: translate(9cqw, -1cqh) rotate(6deg);
+      }
+      42% {
+        transform: translate(34cqw, 3cqh) rotate(2deg);
+      }
+      58% {
+        transform: translate(27cqw, 0) rotate(-7deg);
+      }
+      78% {
+        transform: translate(-21cqw, 4cqh) rotate(-6deg);
+      }
+      87% {
+        transform: translate(-26cqw, 2cqh) rotate(3deg);
+      }
+    }
+    @keyframes hover-flight {
+      0%,
+      100% {
+        transform: translateY(-4px) rotate(-1deg);
+      }
+      50% {
+        transform: translateY(6px) rotate(1deg);
+      }
+    }
   }
 </style>

@@ -122,16 +122,25 @@ const graph = [
         const reveal = new IntersectionObserver((entries) => {
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
+            reveal.unobserve(entry.target);
+            if (entry.target instanceof HTMLImageElement) {
+              const figure = entry.target.closest('figure');
+              const show = () => figure?.classList.remove('awaiting-diagram');
+              // Keep the linked image accessible even if decoding fails.
+              entry.target.decode().then(show, show);
+              continue;
+            }
             // Leave anchor jumps and restored scroll positions undisturbed.
             if (entry.boundingClientRect.top > innerHeight * 0.65)
               entry.target.classList.add('enter-field');
-            reveal.unobserve(entry.target);
           }
         });
+        document.querySelectorAll('.diagram img').forEach((image) => {
+          image.closest('figure')?.classList.add('awaiting-diagram');
+          reveal.observe(image);
+        });
         document
-          .querySelectorAll(
-            '.design-row figure, .category-image, .media-card > img, .media-card > .recording',
-          )
+          .querySelectorAll('.media-card > .recording')
           .forEach((item) => reveal.observe(item));
       }
     </script>

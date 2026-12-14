@@ -4,12 +4,12 @@ import { base, asset } from '../content';
 ---
 
 <header class="site-header container">
-  <a class="brand" href={`${base}/`}>
+  <a aria-label="MobileHarness" class="brand" href={`${base}/`}>
     <img src={asset('mobileharness-eyes.png')} width="32" height="24" alt="" />
-    MobileHarness
+    <span>MobileHarness</span>
   </a>
   <nav aria-label="Main navigation">
-    <a href={`${base}/#demos`}>Demos</a>
+    <a href={`${base}/#demos`}>Features</a>
     <a href={`${base}/#design`}>Design</a>
     <a class="code-link" href="https://github.com/devilyouwei/MobileHarness">
       <Icon name="github" /> Code
@@ -65,3 +65,11 @@ import { base, asset } from '../content';
   );
   sync();
 </script>
+
+<style>
+  @media (max-width: 379px) {
+    .brand span {
+      display: none;
+    }
+  }
+</style>

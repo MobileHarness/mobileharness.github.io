@@ -1,0 +1,570 @@
+---
+import { asset, base, categories } from '../content';
+---
+
+<section
+  id="demos"
+  class="section"
+  aria-labelledby="features-title"
+  aria-roledescription="carousel"
+>
+  <div class="showcase-heading container">
+    <h2 id="features-title">Features</h2>
+    <div class="controls" hidden>
+      {['Previous', 'Next'].map((name) => (
+        <button aria-label={name + ' feature'}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 5l7 7-7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="viewport">
+    <div class="track">
+      {categories.map(({ slug, title, subtitle, media, cover }, index) => (
+        <div
+          class="slide"
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${categories.length}`}
+        >
+          <a
+            class:list={['panel', slug]}
+            href={`${base}/demos/${slug}/`}
+            draggable="false"
+          >
+            <div class="copy">
+              <h3>{title}</h3>
+              <p>{subtitle}</p>
+              <span class="explore">
+                Explore demos{' '}
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 12h16m-7-7 7 7-7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+            <div class="visual" aria-hidden="true">
+              {slug === 'voice' && (
+                <svg
+                  class="waves"
+                  viewBox="0 0 800 400"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <path
+                      d={`M0 ${195 + i * 1.4} C170 ${280 - i * 10} 240 ${-130 + i * 23} 400 200 S640 ${225 - i * 11} 800 ${198 + i * 1.5}`}
+                    />
+                  ))}
+                </svg>
+              )}
+              {slug === 'interaction' &&
+                ['photography-camera', 'web-browsing'].map((id) => (
+                  <div class="screen behind">
+                    <img
+                      src={asset(id + '.webp')}
+                      alt=""
+                      loading="lazy"
+                      draggable="false"
+                    />
+                  </div>
+                ))}
+              <div class="screen cover">
+                <img
+                  src={asset(media[0].id + '.webp')}
+                  alt=""
+                  loading="lazy"
+                  draggable="false"
+                />
+                <img
+                  data-gif={asset(cover + '.gif')}
+                  alt=""
+                  draggable="false"
+                />
+              </div>
+            </div>
+          </a>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="pager" hidden>
+    <div class="dots">
+      {categories.map(({ title }) => (
+        <button aria-label={`Show ${title}`}>
+          <span></span>
+        </button>
+      ))}
+    </div>
+    <button class="playback" aria-label="Pause preview">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z" />
+        <path class="play" d="M6 3l15 9-15 9z" />
+      </svg>
+    </button>
+  </div>
+</section>
+<script>
+  import EmblaCarousel from 'embla-carousel';
+  import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
+  const section = document.querySelector<HTMLElement>('#demos')!;
+  const viewport = section.querySelector<HTMLElement>('.viewport')!;
+  const dots = Array.from(
+    section.querySelectorAll<HTMLButtonElement>('.dots button'),
+  );
+  const [prev, next] =
+    section.querySelectorAll<HTMLButtonElement>('.controls button');
+  const toggle = section.querySelector<HTMLButtonElement>('.playback')!;
+  const covers = section.querySelectorAll<HTMLImageElement>('[data-gif]');
+  for (const image of section.querySelectorAll<HTMLImageElement>(
+    '.screen img',
+  )) {
+    async function reveal() {
+      const src = image.getAttribute('src');
+      if (!src) return;
+      try {
+        await image.decode();
+        if (image.getAttribute('src') === src) image.classList.add('decoded');
+      } catch {
+        if (image.getAttribute('src') === src) image.classList.add('failed');
+      }
+    }
+    image.addEventListener('load', reveal);
+    image.addEventListener('error', () => {
+      if (image.hasAttribute('src')) image.classList.add('failed');
+    });
+    if (image.complete && image.hasAttribute('src')) reveal();
+  }
+  const panels = section.querySelectorAll<HTMLAnchorElement>('.panel');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let playing = !reduced.matches;
+  let visible = false;
+  section.classList.add('ready');
+  const carousel = EmblaCarousel(
+    viewport,
+    {
+      align: 'center',
+      loop: true,
+      duration: 28,
+      breakpoints: { '(prefers-reduced-motion: reduce)': { duration: 0 } },
+    },
+    [WheelGesturesPlugin()],
+  );
+  function sync() {
+    const current = carousel.selectedScrollSnap();
+    covers.forEach((image, i) => {
+      const selected = i === current;
+      const animate = selected && visible && playing && !document.hidden;
+      if (animate !== image.hasAttribute('src')) {
+        image.classList.remove('decoded', 'failed');
+        if (animate) image.src = image.dataset.gif!;
+        else image.removeAttribute('src');
+      }
+      panels[i].tabIndex = selected ? 0 : -1;
+      dots[i].setAttribute('aria-current', String(selected));
+      carousel.slideNodes()[i].classList.toggle('selected', selected);
+    });
+    toggle.setAttribute(
+      'aria-label',
+      playing ? 'Pause preview' : 'Play preview',
+    );
+    toggle.classList.toggle('paused', !playing);
+  }
+  section
+    .querySelectorAll<HTMLElement>('[hidden]')
+    .forEach((el) => (el.hidden = false));
+  carousel.on('select', sync).on('reInit', sync);
+  prev.addEventListener('click', () => carousel.scrollPrev());
+  next.addEventListener('click', () => carousel.scrollNext());
+  dots.forEach((dot, i) =>
+    dot.addEventListener('click', () => carousel.scrollTo(i)),
+  );
+  section.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    if (event.key === 'ArrowRight') carousel.scrollNext();
+    else carousel.scrollPrev();
+    if (viewport.contains(document.activeElement))
+      carousel
+        .slideNodes()
+        [carousel.selectedScrollSnap()].querySelector('a')!
+        .focus({ preventScroll: true });
+  });
+  toggle.addEventListener('click', () => {
+    playing = !playing;
+    sync();
+  });
+  reduced.addEventListener('change', () => {
+    playing = !reduced.matches;
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(viewport);
+  sync();
+</script>
+
+<style>
+  section {
+    --slide-width: min(84vw, 72rem);
+    --space: clamp(0.75rem, 1.6vw, 1.6rem);
+    --control: color-mix(in srgb, var(--text) 8%, var(--bg));
+  }
+  .controls,
+  .pager,
+  .dots,
+  button,
+  .explore {
+    display: flex;
+    align-items: center;
+  }
+  [hidden] {
+    display: none;
+  }
+  .controls,
+  .pager {
+    gap: 0.7rem;
+  }
+  button,
+  .dots {
+    background: var(--control);
+    border-radius: 99px;
+  }
+  button {
+    border: none;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  button:hover {
+    background: var(--border);
+  }
+  .controls button:first-child svg {
+    rotate: 180deg;
+  }
+  .track {
+    display: grid;
+    gap: var(--space);
+    justify-items: center;
+  }
+  .slide {
+    width: var(--slide-width);
+    flex: none;
+    min-width: 0;
+  }
+  .viewport {
+    margin-top: auto;
+  }
+  .ready .viewport {
+    overflow: hidden;
+  }
+  .ready .track {
+    display: flex;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .panel {
+    --ink: #111c32;
+    --paper: #fff;
+    display: grid;
+    grid-template-columns: 52% 48%;
+    align-items: center;
+    height: clamp(28rem, min(46vw, 68svh), 38rem);
+    isolation: isolate;
+    position: relative;
+    overflow: clip;
+    border-radius: clamp(1.4rem, 2.6vw, 2.4rem);
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 76% 64%, var(--glow), transparent 58%),
+      var(--wash);
+  }
+  .panel:focus-visible {
+    outline-offset: -5px;
+  }
+  .voice {
+    --wash: #07142e;
+    --glow: #155dc5;
+    --ink: #f2f8ff;
+    --paper: #07142e;
+  }
+  .robotics {
+    --wash: #faeae0;
+    --glow: #ffa364;
+  }
+  .interaction {
+    --wash: #dff6f1;
+    --glow: #5bd9c1;
+  }
+  .creation {
+    --wash: #ece7ff;
+    --glow: #aa92ff;
+  }
+  .copy {
+    padding-left: clamp(2rem, 6vw, 5.5rem);
+    position: relative;
+    z-index: 1;
+  }
+  h3 {
+    font-size: clamp(2.3rem, 5.2vw, 4.65rem);
+    line-height: 1.01;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    max-width: 11ch;
+  }
+  p {
+    font-size: clamp(1.05rem, 1.65vw, 1.5rem);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: inherit;
+    max-width: 27ch;
+    margin: 1.15rem 0 2rem;
+    text-wrap: balance;
+  }
+  .explore {
+    width: fit-content;
+    gap: 0.7rem;
+    border-radius: 2rem;
+    padding: 0.8rem 1.35rem;
+    font-weight: 550;
+    font-size: 0.95rem;
+    color: var(--paper);
+    background: var(--ink);
+  }
+  .visual {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: 0;
+    pointer-events: none;
+  }
+  .screen {
+    position: absolute;
+    height: 84%;
+    aspect-ratio: 480 / 1043;
+    max-width: 80%;
+    overflow: hidden;
+    box-shadow:
+      0 1.4rem 3.4rem #00133844,
+      0 0 0 4px #151821,
+      0 0 0 6px #818999;
+    border-radius: 15% / 7%;
+    background: #111;
+  }
+  .screen img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .screen img:not([src]),
+  .ready .screen img:not(.decoded) {
+    opacity: 0;
+  }
+  .ready .screen:not(:has(.decoded))::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 17%;
+    aspect-ratio: 1;
+    border: 2px solid #9ad9ff33;
+    border-top-color: #9ad9ff;
+    border-radius: 50%;
+  }
+  .ready
+    .screen:has(img:first-child.failed):not(
+      :has(.decoded, [data-gif][src]:not(.failed))
+    )::before {
+    content: 'Preview unavailable';
+    color: #c3d4eb;
+    font-size: 0.8rem;
+    width: 90%;
+    height: fit-content;
+    text-align: center;
+    border: none;
+    aspect-ratio: auto;
+    animation: none;
+  }
+  .robotics .cover {
+    aspect-ratio: 480 / 847;
+    border-radius: 1.4rem;
+    box-shadow: 0 1.4rem 3.4rem #62261233;
+  }
+  .behind {
+    scale: 0.8;
+    rotate: -10deg;
+    translate: -50% 0;
+  }
+  .behind:nth-child(2) {
+    rotate: 10deg;
+    translate: 50% 0;
+  }
+  .waves {
+    position: absolute;
+    width: 175%;
+    mask-image: linear-gradient(to right, transparent 4%, black 26%);
+    color: #6cdeff;
+    opacity: 0.54;
+  }
+  .pager {
+    margin-bottom: auto;
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+  .dots {
+    padding: 0 0.5rem;
+  }
+  .dots button {
+    background: transparent;
+    width: 34px;
+  }
+  .dots span {
+    background: var(--muted);
+    opacity: 0.55;
+    width: 8px;
+    height: 8px;
+    border-radius: 2rem;
+  }
+  .dots [aria-current='true'] span {
+    background: var(--text);
+    opacity: 1;
+    scale: 2.5 1;
+    border-radius: 4px;
+  }
+  .dots button:hover span {
+    opacity: 1;
+  }
+  .paused .pause,
+  .playback:not(.paused) .play {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ready .screen::before {
+      animation: preview-spin 0.9s linear infinite;
+    }
+    @keyframes preview-spin {
+      to {
+        rotate: 1turn;
+      }
+    }
+    .screen img.decoded {
+      transition: opacity 320ms ease-out;
+    }
+    .panel,
+    .copy,
+    .cover,
+    .explore svg,
+    .dots span {
+      transition:
+        scale 440ms var(--ease-out),
+        opacity 320ms ease,
+        translate 320ms var(--ease-out);
+    }
+    .ready .slide:not(.selected) .panel {
+      scale: 0.98 0.94;
+      opacity: 0.72;
+    }
+    .ready .slide:not(.selected) .copy {
+      opacity: 0;
+    }
+    .ready .slide:not(.selected) .cover {
+      scale: 0.94;
+    }
+    .panel:hover .explore svg {
+      translate: 3px 0;
+    }
+  }
+  @media (min-width: 540px) and (max-height: 500px) and (orientation: landscape) {
+    .panel {
+      height: clamp(17rem, 78svh, 24rem);
+    }
+    .copy {
+      padding-left: 4vw;
+    }
+    h3 {
+      font-size: clamp(1.65rem, 5vw, 2.5rem);
+    }
+    p {
+      font-size: 1rem;
+      margin: 0.6rem 0 1rem;
+    }
+  }
+  @media (max-width: 539px), (max-width: 760px) and (min-height: 501px) {
+    section {
+      --slide-width: 86vw;
+    }
+    .panel {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      text-align: center;
+      height: clamp(27rem, min(72svh, 92dvh - 8rem), 40rem);
+      background:
+        radial-gradient(ellipse at 50% 85%, var(--glow), transparent 65%),
+        var(--wash);
+    }
+    .copy {
+      padding: 1.7rem 0.85rem 0;
+    }
+    h3 {
+      font-size: clamp(1.9rem, 8.6vw, 2.8rem);
+      margin: auto;
+      max-width: 12ch;
+    }
+    p {
+      font-size: 1rem;
+      margin: 0.7rem auto 1rem;
+    }
+    .explore {
+      margin: auto;
+      padding: 0.65rem 1rem;
+      font-size: 0.85rem;
+      min-height: 44px;
+    }
+    .screen {
+      height: 81%;
+    }
+    .waves {
+      mask-image: none;
+      width: 150%;
+    }
+    .controls {
+      gap: 0.35rem;
+    }
+    .pager {
+      margin-top: 0.85rem;
+    }
+  }
+</style>

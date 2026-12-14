@@ -182,3 +182,85 @@ Use a single 150 ms travel time for both Agent links and every branch segment in
 ## Core Technologies diagram viewer
 
 Keep the versioned SVG links in src/pages/index.astro for modified clicks and script-free viewing. Mount one DiagramDialog.astro on the homepage. Open the selected diagram at a fitted size in a native modal with zoom, reset, mouse drag and native touch scrolling. Preserve its title and alternative text, keyboard dismissal, scroll position and focus. Reuse global dialog and backdrop styles without changing video playback. Check all three sources and compact screens.
+
+## Four feature slides and demo collections
+
+Replace the homepage category grid with FeatureCarousel.astro. Use Embla Carousel for centered snap points, drag and keyboard focus, and its wheel gestures plugin for horizontal trackpad input. Keep vertical page scrolling, previous and next controls, direct slide selection, a still preview option and a script-free layout. Only the visible selection loads its GIF. Package smaller looping excerpts from the project recordings and a clearly identified Interactive Apps screenshot sequence in public/media.
+
+Group src/content.ts into Multimodal Interaction, Embodied Robotics, Interactive Apps and Coding & Creation. Keep all twelve examples, the #demos anchor and existing primary routes. Redirect the former photography and web routes to the merged collection. Update index, header, layout, global styles, demo pages and media cards. Keep the sitemap tied to the four collections. Verify gestures, static fallbacks, detail media, legacy routes and responsive layouts locally. Do not publish before review.
+
+Reuse DiagramDialog.astro for enlarging demo screenshots and opening the GIF excerpts on demand. The detail pages keep the full recordings in MediaDialog.astro. Configure static redirects in astro.config.mjs.
+
+On narrow screens compact the header brand and keep the theme control on the same row. With scripting disabled, present the same four linked panels in a vertical list. Keep the active feature reachable by Tab and mask decorative waves near slide text.
+
+## Animated hero sky and robot paths
+
+In FeedbackLoop.astro, layer drifting stars, occasional trails and brighter traveling color along the existing wave paths. Protect the copy with a softer region and move the main ribbons below the copy on phones. In DemoShowcase.astro, give the drone a banking hover path, the walker an upright counterclockwise circuit, and the rover a clipped lane that wraps after the right edge. Anchor the dancing arm midway up the right side. Preserve the Robotics link, original GIF motion, theme colors, reduced-motion stills and the local-only review workflow. Check complete motion cycles and layout at multiple viewport sizes.
+
+Reserve a clear lane beneath the desktop actions in global.css so the rover crosses the full hero, including the left edge, without covering controls. Remove whole-stage hover scaling to keep both clipping edges fixed. Use the existing right-side layout for reduced motion.
+
+## Continuous sky and inward-facing walk
+
+Extend the sky in FeedbackLoop.astro behind the header using shared header dimensions in global.css. Keep the orbit aligned with the headline and navigation controls above the sky. Change DemoShowcase.astro so the walker follows the inside of a circle with its head pointing to the center. Raise the drone into the space below the navigation, allowing for the stacked mobile layout. Verify orientation at quarter turns and clearance throughout the flight in the local build.
+
+## Orbit placement and walker cadence
+
+Raise the Earth and its orbit together in FeedbackLoop.astro. Shift the walker left in DemoShowcase.astro, leaving clearance for copy and the narrow screen edge. Pack the original walking GIF's sixteen 110 ms frames into a lossless WebP strip in public/media. Drive the frame strip and orbital motion with matching CSS clocks. Each pair moves 60 degrees with a short transfer and a longer planted pause. Six pairs form a counterclockwise lap. Keep the head inward and preserve the static reduced-motion image. Check phase alignment, motion boundaries and narrow layouts locally.
+
+## Walker orbit clearance
+
+In DemoShowcase.astro, size the orbit and walker together so the head traces a visible inner circle. Fit the larger path between the text and arm on desktop and within the stacked scene on mobile. Preserve the synchronized steps, inward orientation and reduced-motion still. Sample a full turn and verify head clearance and surrounding controls.
+
+## Larger walker and leftward travel
+
+Increase the walker frame in DemoShowcase.astro while preserving a generous orbit. Move its center into the space to the left of the arm. Fit the path to the available width, keeping the header, copy, controls and other robots clear. Preserve the foot timing and inward orientation. Verify actual text bounds across breakpoints and adjust the hero subtitle measure in global.css where needed.
+
+## Mobile hero framing
+
+In FeedbackLoop.astro orient the animated ribbon along the full height of the phone hero and soften it through the text. In DemoShowcase.astro reduce the arm within the same right-side area and lift the rover. Let global.css fit the stacked scene to the available portrait viewport below the controls, with a minimum scene height for short screens. Keep the desktop hero unchanged. Verify the complete wheels, reading contrast and robot clearance on mobile locally.
+
+## Mobile flight above the headline
+
+Reserve a flight area between the header and copy in global.css. Keep the Earth aligned with the headline in FeedbackLoop.astro. In DemoShowcase.astro, position the drone within the top area and the three ground robots below the actions, using one shared Robotics link. Preserve the desktop paths. Check the entire flight for navigation and text clearance, and verify the small viewport fit locally.
+
+## Upper hero orbit
+
+Move the Earth orbit toward the top of the desktop hero and into the right side of the phone flight area in FeedbackLoop.astro. Enlarge all three stage labels while retaining their pulse. Narrow the mobile flight container in DemoShowcase.astro so the drone uses the left side of the same strip. Preserve header controls and headline placement. Check label clearance and the full flight locally and update the site README.
+
+## Responsive layout polish
+
+In global.css adapt hero spacing and type to short phones and laptops, bound the landscape robot stage, and balance technology diagrams against adjacent copy. Coordinate compact header and flight clearance with FeedbackLoop.astro and preserve robot travel in DemoShowcase.astro. Use a side-by-side FeatureCarousel.astro layout for wide landscape phones. Check breakpoint transitions, orbit and rover clearance, slide controls, diagrams and document overflow in local Chrome. Update the site README and validation notes.
+
+## Viewport sections and rover baseline
+
+In global.css add breathing room above the phone headline without shifting the flight area. On desktop size the homepage sections to at least the viewport, counting the header in the hero. Center short sections and use native vertical snapping with free scrolling inside long sections and an accessible footer. Keep demo pages and narrow screens independent. In FeedbackLoop.astro lower the desktop orbit so the pulsing top label clears the brand line. In DemoShowcase.astro anchor the looping rover one CSS pixel above the hero edge, compensating for the shared transparent GIF margin without cropping any frame. Check scrolling, anchors, heading and rover geometry in local Chrome and reconcile the site README.
+
+Apply viewport minima and native snapping on phones as well. Let CapabilityTree.astro fit its existing responsive SVG viewBox in a full-height canvas. Keep the stacked mobile feature card and pager together where room permits, with natural overflow for short screens.
+
+Chrome returned to the same snap point on repeated short wheel ticks. Add a homepage wheel handler in src/pages/index.astro for discrete vertical steps at section boundaries. Leave touch, keyboard, zoom, horizontal gestures, dialogs and scrolling within tall sections to the browser. Verify short wheel bursts in both directions and recheck the two near-fit hero sizes.
+
+## Responsive capability tree
+
+Share the Features heading row, typography and gutters through global.css and FeatureCarousel.astro. In CapabilityTree.astro reserve that row above the drawing. Fit branch spacing to the remaining height on phones and compensate horizontal compression on labels and markers. Recompute vertical travel from the fitted diagram on resize. Clip horizontal overhang at the section edges while keeping the tree recoverable. Preserve page swipes, keyboard controls, captions and animation timing. Verify responsive sizing and extreme drag positions locally and update README.md.
+
+The vertical stops are the outer section edges, including the heading area. Keep the initial fit below the heading, but clip at the whole section and allow the drawing to pass behind the fixed heading and playback control. Derive separate top and bottom limits from the full section and the permanent branch tips. Verify occlusion, reverse dragging and the playback button at the upper stop.
+
+## Wide tree and detail zoom
+
+In CapabilityTree.astro fit the tree to more of the section height on wide landscape displays, leaving space for the fixed controls in the top corners. Support focal pinch zoom on touchscreens and trackpads, Ctrl-wheel and keyboard zoom. Keep normal vertical page swipes, clip the zoomed SVG inside the section, and allow panning to both ends. Provide a reset to the fitted view. Check narrow and wide geometry, gesture transitions and page scrolling in local Chrome and update README.md.
+
+## First tree entrance
+
+In CapabilityTree.astro derive reveal times from parent arrivals and branch length. On the first substantial viewport entry, send a pulse from Agent to System, draw each trace outward with a bright leading edge and light its terminal and label. Start the existing demonstration only after the reveal. Keep the tree complete on re-entry, interruption or reduced motion. Check scrolling, direct navigation, pause and mobile layout in local Chrome. Update the site README and validation notes.
+
+## Stable feature previews
+
+In FeatureCarousel.astro size each screen independently of its network image, using the phone and robotics poster proportions. Keep a loading indicator inside the reserved frame until a poster or active GIF decodes, then fade in the ready layer. Keep stills available during GIF loading and failure. Release inactive GIFs and ignore stale completions. Cover slow, cached and failed responses, slide changes and reduced motion locally. Update README.md.
+
+## Transparent tree heading
+
+Remove the heading background and box shadow in CapabilityTree.astro. Preserve stacking and pointer behavior so only glyphs cover the moving branches. Verify the overlay in both themes and update the site README.
+
+## Diagram fades and inline citation
+
+In src/pages/index.astro place the existing citation anchor and copy controls inside the design section so the homepage has one final scroll stop. In global.css use an ordinary content gap and fade the whole diagram frame once. In BaseLayout.astro wait for each visible diagram to decode and retain immediate display without scripting or under reduced motion. Check delayed and cached media, modal opening, anchor navigation and copying on desktop and phones. Update the site README and validation notes.

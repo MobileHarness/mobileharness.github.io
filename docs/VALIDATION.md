@@ -120,3 +120,73 @@ On the production build in Chrome at 390px and 1440px, computed animation durati
 ## Core Technologies diagram viewer
 
 Tested all three diagrams in the production build in Chrome at 320, 390, 740 and 1360 pixels, including a landscape viewport, dark mode and reduced motion. Checked versioned sources, initial fit, zoom to 600%, reset, mouse drag, Escape, backdrop and close button dismissal, scroll preservation and focus restoration. Chrome touch emulation verified horizontal panning, and a script-free click opened the SVG directly. No physical device test was run.
+
+## Features carousel and collections
+
+Tested the static build locally in Chrome. Reviewed four slides at 320, 390, 800 and 1440 pixels. Mouse drag, horizontal wheel and simulated touch advanced the selection. Vertical wheel input scrolled the page. Checked keyboard selection, looping, the still preview control, reduced motion and the script-free list. Every selected panel opened its collection. All four MP4s, eight screenshots and four GIFs opened successfully. Verified the two legacy redirects and reopened all three Core Technologies diagrams with zoom. Mobile checks used browser emulation.
+
+## Hero motion paths
+
+Checked the local production build in Chrome at twelve widths from 320 to 1920 pixels. Sampled the four quarter turns and return point of the upright counterclockwise walk. The rover left the right edge before reentering at the left, with clearance below the hero controls and no horizontal page overflow. Live samples showed drone travel, changing star transforms, wave geometry and highlight offsets while the arm stayed anchored. Checked the Robotics link, light and dark themes and reduced motion with all four still images and no active hero animations. Phone widths used browser emulation.
+
+## Continuous sky and inward-facing walk
+
+Chrome checks at twelve widths from 320 to 1920 pixels placed the sky at the top of the page without horizontal overflow. At each quarter turn, the walker’s feet pointed down, right, up and left respectively. The 11-second loop returned to the starting position. Sampled a 13-second flight at 100 ms intervals to check clearance from desktop navigation and mobile action links. Verified the theme control remained interactive. These checks used local browser emulation.
+
+## Walker cadence and orbit placement
+
+Sampled the 16 displayed frames in Chrome at their midpoints and checked that the position held at the start and after the second step. The six 60-degree sectors returned to the same position and first frame at 10.56 seconds. Checked the leftmost arc at widths of 320, 390, 760, 768, 1024 and 1462 pixels. Reduced motion selected walker-still.png. Reviewed the raised Earth and orbit in the local desktop layout.
+
+## Walker orbit clearance
+
+Sampled a full lap and drone flight in local Chrome at ten widths from 320 to 1920 pixels. The inner radius measured 18–45 CSS pixels. The outer frame envelope cleared the text, viewport edges, drone, arm and rover lane. The step frames and timing remain unchanged.
+
+## Larger walker and leftward travel
+
+Sampled the walking path in local Chrome at 22 widths between 320 and 1920 pixels. Checked the outer frame envelope against the visible text lines, screen edges, drone, arm and rover lane. At 1462 pixels the orbit radius increased from 83 to 100 CSS pixels and the walker frame grew from 100 to 138 pixels tall. Reviewed the leftmost step at desktop, tablet and phone widths.
+
+## Mobile hero framing
+
+Chrome emulation covered eleven phone viewports from 320 × 690 to 440 × 956, plus a 1462 × 900 desktop check. The ribbon canvas started at the top, with the vertical transform confined to compact screens. The rover frame cleared the viewport bottom by 10–18 CSS pixels on phones. Sampled the full walking cycle for clearance above the rover lane. Reviewed light and dark layouts locally without physical device testing.
+
+## Mobile flight above the headline
+
+Sampled a full 13-second flight every 100 ms in Chrome across 12 portrait viewports from 320 × 690 to 760 × 1024. The drone cleared the navigation and headline by at least 8 CSS pixels. The rover cleared the bottom by 11–18 pixels. Checked reduced motion, the robotics link and wider layouts at 768 and 1462 pixels. No physical phone was tested.
+
+## Upper hero orbit
+
+In local Chrome, sampled the 13-second flight and label pulses every 100 ms at 12 viewport sizes from 320 × 568 to 1920 × 1080. The three labels stayed inside the viewport and clear of the navigation controls and first headline span. The drone frame can cross the orbit area. Reviewed the rightmost flight position on phones and the header at tablet and desktop sizes. No physical device was tested.
+
+## Responsive layout polish
+
+Checked 36 Chrome viewport sizes from 320 × 568 to 2560 × 1440, including landscape phones and both sides of the 760px breakpoint. Sampled 13 seconds at 100 ms intervals. Short phones initially clipped the rover, landscape drone frames reached the headline and short desktop windows left insufficient clearance between the walker and rover. Rechecked the adjusted geometry for text, control and robot intersections and horizontal overflow. Landscape phones allow vertical scrolling to the ground scene. At six sizes, checked all four carousel panels, advanced the carousel and opened, zoomed and closed a technology diagram with reduced motion enabled. These checks used local browser emulation, without physical devices.
+
+## Viewport sections and rover baseline
+
+Local Chrome checks covered 36 sizes from 320 × 568 to 2560 × 1440. Each homepage section met the viewport minimum including the header in the first screen. The rover lane ended one CSS pixel above the hero edge in every case. The GIF has five to ten transparent bottom rows depending on the frame. Sampled motion every 100 ms over 13 seconds and verified clearance from text, controls and the rover lane. Checked the desktop orbit against the brand and watched for horizontal overflow.
+
+Short wheel ticks initially snapped back. Retested both directions at 1440 × 786 and 390 × 844 with the wheel handler. Six emulated upward swipes at 390 × 844 reached offsets 844, 1688, 2532, 3214, 4058 and 4240, covering the long technology section and footer. Physical mobile browsers were not tested.
+
+## Responsive capability tree
+
+Compared tree and Features heading positions in local Chrome at twelve viewport sizes from 320 × 568 to 1920 × 1080. Checked branch label intersections, horizontal clipping, both vertical stops against the section rather than the heading, Home reset and page width. At 390 × 844 the fitted drawing was 670 CSS pixels tall. The outer terminal pads stopped within two pixels of the section edges. Reversing the mouse by 12 pixels after an overshoot moved the tree back by 12 pixels. Verified heading occlusion, the pause control, a two-axis touch drag, a vertical page swipe and the next carousel button. Touch checks used emulation without a physical device.
+
+## Wide tree and detail zoom
+
+Chrome layout and pan checks covered 17 viewport sizes including 1099 and 1100 CSS pixels wide. At 1454 × 789 the fitted SVG height grew from about 595 to 757 CSS pixels. Checked upper branch clearance through 3440 × 1440. Emulated horizontal and vertical two-touch pinches at 390 × 844 reached 3.67× and returned to 1× without changing page zoom or scroll position. Single-finger swipes continued through the tree. Verified Ctrl-wheel, 5× clamping, both vertical stops, keyboard zoom, double-click and Home reset. Physical trackpads, phones and Safari gesture events were not tested.
+
+## First tree entrance
+
+Verified the 244 paths and 1182 ms entrance on the local Chrome build. Inspected the root pulse, branch tips and terminal fade at 330, 610 and 840 ms. Desktop and phone wheel navigation and direct fragment entry played once. Emulated phone swipes reached offsets 844, 1688 and 844 with the entrance count remaining one. Leaving early or pausing revealed the complete drawing. Reduced motion skipped the entrance. No physical device was tested.
+
+## Stable feature previews
+
+In local Chrome, held both first-slide requests at 1257 × 750. The empty phone frame, poster and animated preview all measured 197 × 428 CSS pixels. Verified the loading ring and sampled opacity during the fade. At 390 × 844 the frame stayed 157 × 340 during GIF failure, full failure, reduced motion and warm reload. A failed GIF retained the poster and two failed sources displayed the unavailable message. Rapid navigation across all four slides left one active GIF. No physical device was tested.
+
+## Transparent tree heading
+
+Dragged the tree behind the title in light and dark Chrome previews at 1280 × 720. Verified a transparent heading, no box shadow and the foreground stacking order. Inspected the dark preview for visible traces between the letters.
+
+## Diagram fades and inline citation
+
+In local Chrome at 390 × 844 and 1440 × 786, the homepage had four top-level sections. The citation link brought the copy controls into view, Copy reported success, and the diagram modal opened. Each of the three figures faded once. With the first SVG held back, opacity progressed from 0 to 0.31 to 1 after release. Reduced motion showed all three immediately with no transition.
