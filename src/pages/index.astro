@@ -25,8 +25,8 @@ const figures = [
     height: 405,
     title: 'Actions and the Capability Tree',
     description:
-      'Each Agent discovers Apps in a Capability Tree rooted at System. It uses load and unload to bring branches into context or release them. An App can expose callable Actions, observable States, Instructions and Resources. For example, an Agent can move a NexArm joint and read its measured position through NexArm.connection.',
-    alt: 'An Agent makes an Action Call or Tool Call and receives the result. The Capability Tree starts at System and shows Camera, Editor and NexArm. Files belongs to Editor, and NexArm offers the moveMotor Action. The App card shows Instructions, Actions, States and Resources.',
+      'The Capability Tree starts at System. Agents use load and unload to bring branches into context or release them. An App Node can contain child Apps, provide Instructions and Resources, and expose Actions, States and Events. An Action or Tool returns its result to the caller. Agents can read the current State or subscribe to Events, such as new speech transcripts.',
+    alt: 'An Agent calls Actions or Tools and reads State. Action Results go to the caller and Events go to subscribers. The Capability Tree starts at System. An App Node can provide Instructions, Actions, States, Events and Resources. App1, App2 and App3 represent child nodes. The ellipsis indicates that more can be added.',
   },
   {
     file: 'multi-agent-communication.svg',

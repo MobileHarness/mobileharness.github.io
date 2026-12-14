@@ -162,3 +162,7 @@ Let the left hero column set the media height in the two-column layout. Fill the
 ## Current collaboration diagram
 
 Copy the SVG referenced by the current native README into public/media. Version the Core Technologies figure URLs from the packaged file bytes at build time, using the same URL for the image and its full-size link. Verify the exact file served by the collaboration section against the source.
+
+## Capability Tree diagram and Events
+
+Copy the native README’s agent-actions-capability-tree.svg into public/media. Update the Core Technologies description and alternative text in src/pages/index.astro to distinguish results returned to callers from Events delivered to subscribers. Keep the existing versioned image and full-size link, and verify both against the source SVG.
