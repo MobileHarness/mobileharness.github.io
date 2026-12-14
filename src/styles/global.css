@@ -217,13 +217,13 @@ figure {
   padding-block: 0;
 }
 .hero-overview .hero-subtitle {
-  max-width: none;
+  max-width: 62ch;
   margin: 0 0 1rem;
   font-size: clamp(1rem, 1.45vw, 1.25rem);
 }
 .hero-subtitle {
   font-size: clamp(1.12rem, 1.7vw, 1.55rem);
-  line-height: 1.45;
+  line-height: 1.55;
   max-width: 33ch;
   margin: 1.4rem 0 1.8rem;
 }
@@ -366,6 +366,14 @@ figure {
 .design-row:last-child {
   padding-bottom: 0;
 }
+.design-row p,
+.intro,
+.media-copy p,
+.evidence-note p {
+  max-width: 64ch;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
 .design-row p:last-child,
 .category-hero .intro {
   margin-bottom: 0;
@@ -466,7 +474,13 @@ footer p {
   flex-wrap: wrap;
   gap: 0.7rem 1.6rem;
 }
+html:has(dialog[open]) {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
 dialog {
+  overscroll-behavior: contain;
+  border-radius: var(--media-radius);
   width: min(42rem, calc(100% - 2rem));
   max-height: 92dvh;
   border: 1px solid var(--border);
@@ -494,51 +508,121 @@ dialog .caption {
   html {
     scroll-behavior: smooth;
   }
-  .recording img,
-  .diagram img,
-  .category-image :is(img, video),
-  .primary,
-  .site-header nav a,
-  button {
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  :root {
+    --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
   }
-  @media (hover: hover) {
-    .recording:hover img,
-    .category-card:hover :is(img, video) {
-      transform: translateY(-2px) scale(1.045);
+  .hero-heading,
+  .hero-overview {
+    animation: settle-in 320ms ease-out backwards;
+  }
+  .hero-overview {
+    animation-delay: 60ms;
+  }
+  .robot-stage picture img {
+    animation: arrive 480ms var(--ease-out) backwards;
+  }
+  .robot-stage .rover img {
+    animation-delay: 60ms;
+  }
+  .robot-stage .walker img {
+    animation-delay: 120ms;
+  }
+  .robot-stage .arm img {
+    animation-delay: 180ms;
+  }
+  .enter-field {
+    animation: arrive 360ms var(--ease-out) backwards;
+  }
+  @keyframes settle-in {
+    from {
+      opacity: 0.82;
     }
-    .diagram:hover img {
-      transform: scale(1.015);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.55;
+      translate: 0 9px;
+    }
+  }
+  .recording img,
+  .category-image :is(img, video),
+  .robot-stage {
+    transition: scale 280ms var(--ease-out);
+  }
+  .primary,
+  button,
+  .diagram,
+  .play-label {
+    transition:
+      scale 180ms var(--ease-out),
+      translate 180ms var(--ease-out),
+      box-shadow 180ms ease-out,
+      background-color 160ms ease-out;
+  }
+  .text-link,
+  .related-links a,
+  .site-header nav a,
+  .category-card h3 {
+    transition:
+      color 140ms ease,
+      text-decoration-color 140ms ease;
+  }
+  .theme-toggle span {
+    animation: turn-in 220ms var(--ease-out);
+  }
+  @keyframes turn-in {
+    from {
+      rotate: -25deg;
+      scale: 0.8;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .recording:hover img,
+    .category-card:hover :is(img, video),
+    .robot-stage:hover {
+      scale: 1.025;
     }
     .primary:hover,
-    .site-header nav a:hover {
-      transform: translateY(-2px);
+    .recording:hover .play-label {
+      translate: 0 -2px;
+      box-shadow: 0 6px 20px var(--signal-glow);
     }
-    .primary:hover {
-      box-shadow: 0 6px 24px var(--signal-glow);
+    .diagram:hover {
+      box-shadow:
+        0 0 0 2px var(--accent),
+        0 6px 20px var(--signal-glow);
+    }
+    .theme-toggle:hover,
+    .dialog-top button:hover,
+    .citation-toolbar button:hover {
+      background-color: var(--media-light);
+    }
+    .text-link:hover,
+    .related-links a:hover {
+      text-decoration-color: currentColor;
     }
   }
   .primary:active,
-  button:enabled:active {
-    transform: scale(0.95);
-  }
+  button:enabled:active,
+  .diagram:active,
+  .robot-stage:active,
   .category-card:active :is(img, video),
   .recording:active img {
-    transform: scale(0.985);
+    scale: 0.975;
+    translate: 0;
+    transition-duration: 80ms;
   }
-
-  .enter-field {
-    animation: enter-field 540ms cubic-bezier(0.18, 0.72, 0.26, 1) backwards;
+  dialog[open]::backdrop {
+    transition: opacity 190ms ease-out;
   }
-  @keyframes enter-field {
-    from {
-      opacity: 0.68;
-      transform: translateY(16px);
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  }
+  dialog[open].closing::backdrop {
+    opacity: 0;
+    transition: opacity 150ms ease-in;
   }
   @view-transition {
     navigation: auto;

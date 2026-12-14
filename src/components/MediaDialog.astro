@@ -19,8 +19,11 @@
   let closing = false;
 
   function transition(reverse: boolean) {
-    animation?.cancel();
     if (reduced.matches) return;
+    if (reverse && animation?.playState === 'running') {
+      animation.reverse();
+      return animation;
+    }
     const from = source.getBoundingClientRect();
     const to = dialog.getBoundingClientRect();
     const x = from.x + from.width / 2 - to.x - to.width / 2;
@@ -31,14 +34,15 @@
       { transform: 'none', opacity: 1 },
     ];
     animation = dialog.animate(reverse ? frames.reverse() : frames, {
-      duration: reverse ? 180 : 260,
-      easing: 'cubic-bezier(.2,.7,.2,1)',
+      duration: reverse ? 150 : 240,
+      easing: reverse ? 'ease-in' : 'cubic-bezier(.2,.7,.2,1)',
     });
     return animation;
   }
   function close() {
     if (closing) return;
     closing = true;
+    dialog.classList.add('closing');
     player.pause();
     const exit = transition(true);
     if (exit)
@@ -80,6 +84,7 @@
   });
   dialog.addEventListener('close', () => {
     closing = false;
+    dialog.classList.remove('closing');
     player.removeAttribute('src');
     player.load();
     source.focus({ preventScroll: true });

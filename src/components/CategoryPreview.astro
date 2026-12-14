@@ -31,40 +31,79 @@ const poster = asset(media.id + '.webp');
 
 <script>
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const visible = new Set<HTMLVideoElement>();
   const previews = document.querySelectorAll<HTMLVideoElement>(
     'video[data-preview]',
   );
+  const visible = new Set<HTMLVideoElement>();
+  let hovered: HTMLVideoElement | undefined;
+  let focused: HTMLVideoElement | undefined;
+  let active: HTMLVideoElement | undefined;
 
-  function showPoster(video: HTMLVideoElement) {
-    if (video.hasAttribute('src')) {
-      video.removeAttribute('src');
-      video.load();
+  function preferredPreview() {
+    if (reduced.matches || document.hidden) return;
+    for (const video of [focused, hovered, active]) {
+      if (video && visible.has(video)) return video;
     }
+    return visible.values().next().value;
   }
 
-  function sync(video: HTMLVideoElement) {
+  function sync() {
+    const next = preferredPreview();
+    if (active !== next) {
+      active?.pause();
+      active = next;
+      if (next) {
+        if (!next.hasAttribute('src')) next.src = next.dataset.preview!;
+        next.play().catch((error: DOMException) => {
+          if (active === next && error.name !== 'AbortError') {
+            active = undefined;
+            next.removeAttribute('src');
+            next.load();
+          }
+        });
+      }
+    }
     if (reduced.matches) {
-      showPoster(video);
-    } else if (visible.has(video) && !document.hidden) {
-      if (!video.hasAttribute('src')) video.src = video.dataset.preview!;
-      video.play().catch((error: DOMException) => {
-        if (error.name !== 'AbortError') showPoster(video);
-      });
-    } else {
-      video.pause();
+      for (const video of previews) {
+        if (!video.hasAttribute('src')) continue;
+        video.removeAttribute('src');
+        video.load();
+      }
     }
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const video = entry.target as HTMLVideoElement;
-      if (entry.isIntersecting) visible.add(video);
-      else visible.delete(video);
-      sync(video);
-    }
-  });
-  previews.forEach((video) => observer.observe(video));
-  reduced.addEventListener('change', () => previews.forEach(sync));
-  document.addEventListener('visibilitychange', () => previews.forEach(sync));
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.intersectionRatio >= 0.5) visible.add(video);
+        else visible.delete(video);
+      }
+      sync();
+    },
+    { threshold: 0.5 },
+  );
+  for (const video of previews) {
+    const card = video.closest('a')!;
+    card.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      hovered = video;
+      sync();
+    });
+    card.addEventListener('pointerleave', () => {
+      hovered = undefined;
+      sync();
+    });
+    card.addEventListener('focus', () => {
+      if (card.matches(':focus-visible')) focused = video;
+      sync();
+    });
+    card.addEventListener('blur', () => {
+      focused = undefined;
+      sync();
+    });
+    observer.observe(video);
+  }
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
 </script>

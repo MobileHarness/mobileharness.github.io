@@ -104,3 +104,7 @@ Inspected the production figure in Chrome at 1180px and 390px. Both layouts rend
 ## Agent exchange and captions
 
 Checked the built component in desktop and mobile Chrome at 1180px and 390px. Both showed the Agent exchange, cycling endpoint captions and all tree branches. Verified the former bottom readout was removed, pausing held the selection, reduced motion started still, and neither viewport had horizontal document overflow. Screenshots were reviewed for caption and packet placement.
+
+## Reading and interaction motion
+
+Astro diagnostics, formatting and the seven-page production build passed. In Chrome, all seven routes fit a 360px touch viewport without horizontal page overflow. At 1360px and 390px, checked the hero and demo index, followed the demos anchor and verified a single playing preview. Desktop hover and keyboard focus switched playback. Reduced motion stopped previews. Escape during and after opening the Robotics player restored focus and preserved scroll position after wheel input. The script-free homepage retained its three diagrams. These were browser checks without physical device testing.
