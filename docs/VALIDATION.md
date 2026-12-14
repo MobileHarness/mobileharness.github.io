@@ -112,3 +112,7 @@ Astro diagnostics, formatting and the seven-page production build passed. In Chr
 ## Capability Tree paths and Events
 
 Compared the JSON snapshot with the local Swift declarations and checked the Vision and Speech bindings. The source includes Vision.Pose, Vision.Gaze and Vim.Files.replaceText beyond the overview diagram. Chrome rendered 31 visible Nodes including System, 177 Actions, 65 States and 37 Events. The rendered member paths matched the snapshot at 320, 390, 768 and 1440 pixels. Branch label bounds did not overlap. Checked reduced-motion startup, pause, Event pulse direction and caption bounds. The animation illustrates the source inventory independently of runtime permissions or installed services.
+
+## Particle travel timing
+
+On the production build in Chrome at 390px and 1440px, computed animation durations were 150 ms for both Agent packets and branch pulses. Branch pulses ran forward for calls and in reverse for Events. Event fade-out began at 1200 ms and the pause control suspended the active pulse.

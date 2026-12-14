@@ -174,3 +174,7 @@ Keep text stationary and visible on first paint. In global.css and BaseLayout.as
 ## Capability Tree inventory and event delivery
 
 Refresh src/capability-tree.json from the local Actions/Tree inventory and Swift declarations, including Vim.Files.replaceText and the bound Vision children. Separate native-only members from public Actions and States. In CapabilityTree.astro, keep the circuit board layout and reserve every fourth round for a single Event traveling from its source to a subscribed Agent. Distinguish Events from calls and results. Verify rendered paths, label spacing, direction, pause and compact layout against the snapshot.
+
+## Faster particle travel
+
+Use a single 150 ms travel time for both Agent links and every branch segment in CapabilityTree.astro. Align endpoint flashes and State arrivals with the faster pulses. Keep captions readable by holding the completed path before fade-out. Check computed durations and direction for calls, results and Events in Chrome.

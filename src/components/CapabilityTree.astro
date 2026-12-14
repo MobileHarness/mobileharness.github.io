@@ -636,17 +636,17 @@ const kindName = {
   }
   @media (prefers-reduced-motion: no-preference) {
     .lit .line {
-      animation: extend 0.24s ease-out var(--delay) backwards;
+      animation: extend var(--hop) ease-out var(--delay) backwards;
     }
     .lit .pulse {
-      animation: tree-path-travel 0.24s ease-out var(--delay) backwards;
+      animation: tree-path-travel var(--hop) ease-out var(--delay) backwards;
     }
     .lit .spark,
     .lit .flare {
-      animation: ignite 0.14s ease-out calc(var(--delay) + 0.23s) backwards;
+      animation: ignite 0.14s ease-out calc(var(--delay) + var(--hop)) backwards;
     }
     .lit .echo {
-      animation: ripple 0.52s ease-out calc(var(--delay) + 0.23s) both;
+      animation: ripple 0.52s ease-out calc(var(--delay) + var(--hop)) both;
     }
     .notification .lit .line {
       animation-name: receive;
@@ -1013,8 +1013,7 @@ const kindName = {
     }
     return right;
   });
-  const hop = 240,
-    step = 230,
+  const hop = 150,
     fade = 180;
   function fit() {
     svg.setAttribute(
@@ -1120,7 +1119,7 @@ const kindName = {
       const owner = byPath.get(word.dataset.owner!)!;
       word.style.setProperty(
         '--arrival',
-        hop + step * Number(owner.dataset.depth) + 'ms',
+        hop + hop * Number(owner.dataset.depth) + 'ms',
       );
     });
     callLabel.textContent = selected.length ? 'Call' : 'Load';
@@ -1134,8 +1133,13 @@ const kindName = {
       ...roundLoads.map((load) => Number(load.node.dataset.depth)),
       ...selected.map((g) => Number(g.dataset.depth)),
     );
-    const returnAt = (notification ? 0 : hop) + step * maxDepth + 150;
-    const exitAt = returnAt + hop + 100;
+    const arrival = (notification ? 0 : hop) + hop * maxDepth;
+    const returnAt = arrival + 150;
+    // Event captions appear at emission. Call captions appear at the endpoint.
+    const exitAt = Math.max(
+      returnAt + hop + 200,
+      notification ? 1200 : arrival + 550,
+    );
     svg.style.setProperty('--hop', hop + 'ms');
     svg.style.setProperty('--return-at', returnAt + 'ms');
     svg.style.setProperty('--exit-at', exitAt + 'ms');
@@ -1186,7 +1190,7 @@ const kindName = {
         .setAttribute('d', `M ${dx} ${dy} Q -12 ${dy} -7 4`);
       slot.style.setProperty(
         '--arrival',
-        notification ? '0ms' : hop + step * Number(leaf.dataset.depth) + 'ms',
+        notification ? '0ms' : hop + hop * Number(leaf.dataset.depth) + 'ms',
       );
     });
     for (const target of [
@@ -1211,9 +1215,7 @@ const kindName = {
     for (const path of active) {
       const g = byPath.get(path)!;
       const depth = Number(g.dataset.depth);
-      const delay = notification
-        ? (maxDepth - depth) * step
-        : hop + (depth - 1) * step;
+      const delay = notification ? (maxDepth - depth) * hop : depth * hop;
       g.style.setProperty('--delay', delay + 'ms');
       g.classList.add('lit');
     }
