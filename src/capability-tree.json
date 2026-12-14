@@ -24,15 +24,21 @@
       "createWorkspace",
       "deleteWorkspace",
       "describeWorkspace",
+      "deselectWorkspace",
       "openWorkspace",
-      "previewWorkspace",
+      "pageWorkspaceCatalog",
       "publishWorkspace",
       "renameWorkspace",
-      "renderWorkspace",
       "restoreSavepoint",
       "resumeWorkspace",
       "saveWorkspace",
-      "searchWorkspaces"
+      "searchWorkspaceCatalog"
+    ],
+    "state": [
+      "openWorkspaces",
+      "selectedWorkspace",
+      "workspaceCatalog",
+      "workspaceContext"
     ]
   },
   "Editor.Files": {
@@ -157,15 +163,75 @@
     "action": ["discoverModels", "restoreSettings", "saveSettings"]
   },
   "Speech": {
-    "state": ["listening", "speaking"],
+    "state": ["listening", "speaking", "status"],
     "host": ["prepare", "runDetection", "update"],
-    "action": ["setListening", "setSpeaking"]
+    "action": ["setListening", "setSpeaking"],
+    "event": ["listeningChanged", "speakingChanged", "statusChanged"]
   },
   "Speech.Detection": {
-    "state": ["status"]
+    "state": ["activity", "direction", "features", "level", "status"],
+    "event": [
+      "directionChanged",
+      "failed",
+      "keywordDetected",
+      "levelChanged",
+      "started",
+      "stopped",
+      "voiceEnded",
+      "voiceStarted",
+      "voiceUpdated"
+    ],
+    "host": ["configure", "start", "stop"]
   },
   "Speech.Playback": {
-    "action": ["setVolume", "speak"]
+    "action": ["setVolume", "speak"],
+    "event": [
+      "cancelled",
+      "completed",
+      "failed",
+      "paused",
+      "resumed",
+      "started"
+    ],
+    "state": ["status", "volume"]
+  },
+  "Speech.Recognition": {
+    "event": [
+      "failed",
+      "final",
+      "partial",
+      "started",
+      "stopped",
+      "utteranceStarted"
+    ],
+    "state": ["status"],
+    "nativeState": ["transcript"],
+    "host": ["start", "stop", "transcribe"]
+  },
+  "Speech.Synthesis": {
+    "event": [
+      "audioReady",
+      "cancelled",
+      "completed",
+      "failed",
+      "progress",
+      "queued",
+      "started"
+    ],
+    "state": ["status"],
+    "host": ["cancel", "cancelAll", "getJob", "synthesize"]
+  },
+  "Speech.WakeName": {
+    "nativeState": ["profile", "quietTimeoutSeconds"],
+    "host": [
+      "beginEnrollment",
+      "cancelEnrollment",
+      "close",
+      "delete",
+      "open",
+      "save",
+      "setQuietTimeout"
+    ]
   },
   "Task": {
     "action": ["begin", "finish"],
@@ -173,18 +239,14 @@
   },
   "UI": {
     "action": [
-      "close",
-      "focus",
       "inspect",
-      "maximize",
-      "minimize",
       "move",
       "operate",
       "resize",
-      "restore",
       "snapshot",
       "swipe",
-      "tap"
+      "tap",
+      "window"
     ],
     "state": ["components", "screenshots", "windows"]
   },
@@ -199,8 +261,81 @@
     "action": ["dismiss", "inspect", "show"],
     "state": ["visible"]
   },
+  "Vim": {
+    "state": ["context", "workspace"],
+    "action": [
+      "beginInsert",
+      "cancelInsert",
+      "closeBuffer",
+      "closeTab",
+      "closeWindow",
+      "closeWorkspace",
+      "compareWithSavepoint",
+      "createSavepoint",
+      "createWorkspace",
+      "describeWorkspace",
+      "deselectWorkspace",
+      "ex",
+      "finishInsert",
+      "focusTab",
+      "focusWindow",
+      "insert",
+      "insertText",
+      "inspect",
+      "keys",
+      "listBuffers",
+      "listLayout",
+      "openBuffer",
+      "openTab",
+      "publishWorkspace",
+      "renameWorkspace",
+      "restoreSavepoint",
+      "resumeWorkspace",
+      "saveWorkspace",
+      "splitWindow",
+      "writeBuffer"
+    ]
+  },
+  "Vim.Files": {
+    "state": ["tree"],
+    "action": [
+      "createDirectory",
+      "createFile",
+      "deleteFile",
+      "deleteTree",
+      "findText",
+      "listFiles",
+      "moveDirectory",
+      "moveFile",
+      "openMatch",
+      "replaceText",
+      "setDirectoryExpanded",
+      "showTree",
+      "viewLines"
+    ]
+  },
+  "Vision": {},
+  "Vision.Pose": {
+    "state": ["people", "statistics", "status"],
+    "event": ["detected", "failed", "started", "stopped"],
+    "host": ["start", "stop"]
+  },
+  "Vision.Gaze": {
+    "state": ["status", "target"],
+    "event": ["changed", "lost"]
+  },
   "Web": {
-    "action": ["browse", "inspect", "navigate", "snapshot", "tap"],
-    "state": ["pages", "screenshot"]
+    "action": [
+      "browse",
+      "closeWorkspace",
+      "inspect",
+      "navigate",
+      "openWorkspace",
+      "previewWorkspace",
+      "renderWorkspace",
+      "snapshot",
+      "tap"
+    ],
+    "state": ["pages", "screenshot", "workspaces"]
   }
 }

@@ -1,36 +1,47 @@
 ---
 import inventory from '../capability-tree.json';
 
-type Kind = 'action' | 'state' | 'host';
+type Kind = 'action' | 'state' | 'event' | 'host' | 'nativeState';
 type Members = Partial<Record<Kind, string[]>>;
 const catalog: Record<string, Members> = inventory;
-const branches = Object.keys(catalog);
+// Native-only Nodes are not available to a model. Keep structural parents.
+const branches = Object.keys(catalog).filter((path) =>
+  Object.entries(catalog).some(
+    ([owner, members]) =>
+      (owner === path || owner.startsWith(path + '.')) &&
+      (members.action?.length ||
+        members.state?.length ||
+        members.event?.length),
+  ),
+);
 const parentOf = (path: string) => path.split('.').slice(0, -1).join('.');
 interface Point {
   path: string;
   parent: string;
-  kind: 'action' | 'branch';
+  kind: 'action' | 'event' | 'branch';
   depth: number;
   x: number;
   y: number;
 }
 const points: Point[] = [];
-const leafPitch = 3.75;
+const leafPitch = 3.25;
 let row = 12;
 function layout(path: string, depth: number) {
   const start = row;
-  for (const name of catalog[path].action ?? []) {
-    points.push({
-      path: [path, name].filter(Boolean).join('.'),
-      parent: path,
-      kind: 'action',
-      depth: depth + 1,
-      x: 0,
-      y: row,
-    });
-    row += leafPitch;
+  for (const kind of ['action', 'event'] as const) {
+    for (const name of catalog[path][kind] ?? []) {
+      points.push({
+        path: [path, name].filter(Boolean).join('.'),
+        parent: path,
+        kind,
+        depth: depth + 1,
+        x: 0,
+        y: row,
+      });
+      row += leafPitch;
+    }
   }
-  row = Math.max(row, start + 16);
+  row = Math.max(row, start + 20);
   for (const child of branches.filter(
     (child) => child && parentOf(child) === path,
   )) {
@@ -69,8 +80,7 @@ for (const point of points) {
         ? 260 + (hash % 80)
         : (point.depth === 2 ? 800 : 950) + (hash % 150);
   point.x = 65 + radius * Math.cos(angle);
-  const verticalReach = isBranch && point.depth === 1 ? 0.92 : 1;
-  point.y = 355 + (point.path ? (point.y - mid) * verticalReach : 0);
+  point.y = 355 + (point.path ? point.y - mid : 0);
 }
 // Move App junctions within their own reach. A nearby long label occupies
 // more horizontal space than its dot, especially in the dense middle rows.
@@ -168,6 +178,7 @@ const phoneView = centeredViewBox(
 );
 const kindName = {
   action: 'Action',
+  event: 'Event',
   branch: 'Node',
 };
 ---
@@ -209,7 +220,7 @@ const kindName = {
         data-desktop-view={desktopView.box}
         data-phone-view={phoneView.box}
         role="img"
-        aria-label="An Agent loads a path to discover its Actions and observe its States. Highlighted endpoints are callable Actions."
+        aria-label="An Agent loads a path to discover its Actions and observe its States. Actions return results to the caller. Blue Event endpoints send notifications to a subscribed Agent."
       >
         <defs>
           <filter
@@ -349,14 +360,7 @@ const kindName = {
                 data-label={p.path}
                 data-level={p.depth}
                 x={p.x + (p.path ? -10 : 0)}
-                y={
-                  p.y +
-                  (p.path === 'Speech.Playback'
-                    ? 19
-                    : p.depth === 0
-                      ? -18
-                      : -10)
-                }
+                y={p.y + (p.depth === 0 ? -18 : -10)}
                 text-anchor={p.path ? 'end' : 'middle'}
               >
                 {p.path.split('.').pop() || 'System'}
@@ -560,6 +564,19 @@ const kindName = {
     stroke: var(--dot);
     stroke-width: 1.1;
   }
+  [data-kind='event'] .joint {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  .notification {
+    --signal: var(--accent);
+    --return: var(--accent);
+    --lit-text: var(--accent);
+  }
+  .notification .call,
+  .notification .call-label {
+    display: none;
+  }
   .energy,
   .flare,
   .spark,
@@ -630,6 +647,20 @@ const kindName = {
     }
     .lit .echo {
       animation: ripple 0.52s ease-out calc(var(--delay) + 0.23s) both;
+    }
+    .notification .lit .line {
+      animation-name: receive;
+    }
+    .notification .lit .pulse {
+      animation-direction: reverse;
+    }
+    .notification .lit :is(.spark, .flare, .echo) {
+      animation-delay: var(--delay);
+    }
+    @keyframes receive {
+      from {
+        stroke-dashoffset: -1;
+      }
     }
     @keyframes extend {
       from {
@@ -870,7 +901,7 @@ const kindName = {
       max-height: 100svh;
     }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 440px) {
     #tree-heading {
       top: 0.45rem;
       font-size: 1.16rem;
@@ -883,6 +914,8 @@ const kindName = {
     section.querySelectorAll<SVGGElement>('g[data-path]'),
   );
   const byPath = new Map(groups.map((g) => [g.dataset.path!, g]));
+  const events = groups.filter((g) => g.dataset.kind === 'event');
+  const resultLabel = section.querySelector('.result-label')!;
   const nodes = groups.filter((g) => g.dataset.kind === 'branch');
   const loads = nodes.map((node) => ({
     node,
@@ -1021,7 +1054,7 @@ const kindName = {
     apps.get(app)!.push(load);
   }
   let previous: string | undefined;
-  function draw() {
+  function chooseCalls() {
     const roll = Math.random();
     const concurrent = roll >= 0.2 && apps.size >= 2;
     const roundLoads = concurrent
@@ -1040,6 +1073,16 @@ const kindName = {
           .filter((load) => load.actions.length)
           .map((load) => pick(load.actions))
       : sample(roundLoads[0].actions, 1 + Math.floor(Math.random() * 3));
+    return { roundLoads, selected };
+  }
+  let round = 0;
+  function draw() {
+    const notification = events.length > 0 && ++round % 4 === 0;
+    const { roundLoads, selected } = notification
+      ? { roundLoads: [], selected: [pick(events)] }
+      : chooseCalls();
+    svg.classList.toggle('notification', notification);
+    resultLabel.textContent = notification ? 'Event' : 'Result';
     // System is resident. Ancestors traversed to reach a selected branch
     // provide navigation only and do not expose their other members.
     const expanded = new Set([
@@ -1047,7 +1090,7 @@ const kindName = {
       ...roundLoads.map((load) => load.node.dataset.path!),
     ]);
     const visibleWords = stateWords.filter((word) => {
-      const visible = expanded.has(word.dataset.owner!);
+      const visible = !notification && expanded.has(word.dataset.owner!);
       word.classList.toggle('used', visible);
       return visible;
     });
@@ -1091,7 +1134,7 @@ const kindName = {
       ...roundLoads.map((load) => Number(load.node.dataset.depth)),
       ...selected.map((g) => Number(g.dataset.depth)),
     );
-    const returnAt = hop + step * maxDepth + 150;
+    const returnAt = (notification ? 0 : hop) + step * maxDepth + 150;
     const exitAt = returnAt + hop + 100;
     svg.style.setProperty('--hop', hop + 'ms');
     svg.style.setProperty('--return-at', returnAt + 'ms');
@@ -1125,13 +1168,14 @@ const kindName = {
       const scale = compact.matches ? 0.58 : 1;
       const x = right * scale + 16;
       const baseline = y - 7;
-      const member = slot.querySelector<SVGTextElement>('.caption-member')!;
-      member.removeAttribute('textLength');
       const available =
         (svg.viewBox.baseVal.x + svg.viewBox.baseVal.width - x - 10) / 1.12;
-      if (member.getComputedTextLength() > available) {
-        member.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-        member.setAttribute('textLength', String(available));
+      for (const text of slot.querySelectorAll('text')) {
+        text.removeAttribute('textLength');
+        if (text.getComputedTextLength() > available) {
+          text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+          text.setAttribute('textLength', String(available));
+        }
       }
       const endpoint = leaf.querySelector('circle')!;
       const dx = endpoint.cx.baseVal.value * scale - x + 5;
@@ -1142,7 +1186,7 @@ const kindName = {
         .setAttribute('d', `M ${dx} ${dy} Q -12 ${dy} -7 4`);
       slot.style.setProperty(
         '--arrival',
-        hop + step * Number(leaf.dataset.depth) + 'ms',
+        notification ? '0ms' : hop + step * Number(leaf.dataset.depth) + 'ms',
       );
     });
     for (const target of [
@@ -1166,10 +1210,11 @@ const kindName = {
       );
     for (const path of active) {
       const g = byPath.get(path)!;
-      g.style.setProperty(
-        '--delay',
-        hop + (Number(g.dataset.depth) - 1) * step + 'ms',
-      );
+      const depth = Number(g.dataset.depth);
+      const delay = notification
+        ? (maxDepth - depth) * step
+        : hop + (depth - 1) * step;
+      g.style.setProperty('--delay', delay + 'ms');
       g.classList.add('lit');
     }
     timer = window.setTimeout(draw, exitAt + fade);

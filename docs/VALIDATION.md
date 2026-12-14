@@ -108,3 +108,7 @@ Checked the built component in desktop and mobile Chrome at 1180px and 390px. Bo
 ## Reading and interaction motion
 
 Astro diagnostics, formatting and the seven-page production build passed. In Chrome, all seven routes fit a 360px touch viewport without horizontal page overflow. At 1360px and 390px, checked the hero and demo index, followed the demos anchor and verified a single playing preview. Desktop hover and keyboard focus switched playback. Reduced motion stopped previews. Escape during and after opening the Robotics player restored focus and preserved scroll position after wheel input. The script-free homepage retained its three diagrams. These were browser checks without physical device testing.
+
+## Capability Tree paths and Events
+
+Compared the JSON snapshot with the local Swift declarations and checked the Vision and Speech bindings. The source includes Vision.Pose, Vision.Gaze and Vim.Files.replaceText beyond the overview diagram. Chrome rendered 31 visible Nodes including System, 177 Actions, 65 States and 37 Events. The rendered member paths matched the snapshot at 320, 390, 768 and 1440 pixels. Branch label bounds did not overlap. Checked reduced-motion startup, pause, Event pulse direction and caption bounds. The animation illustrates the source inventory independently of runtime permissions or installed services.

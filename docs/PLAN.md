@@ -170,3 +170,7 @@ Copy the native README’s agent-actions-capability-tree.svg into public/media. 
 ## Reading and interaction motion
 
 Keep text stationary and visible on first paint. In global.css and BaseLayout.astro, stage the homepage artwork, reveal only incoming media once, refine reading width and line spacing, and give links and controls quick press and release feedback. Keep native anchor scrolling. In CategoryPreview.astro, play at most one substantially visible preview, prioritizing keyboard focus and pointer hover. In MediaDialog.astro, coordinate the backdrop with the player, preserve scroll position and support interrupted opens. Verify normal and reduced motion, mobile layout, keyboard dismissal and script-free access.
+
+## Capability Tree inventory and event delivery
+
+Refresh src/capability-tree.json from the local Actions/Tree inventory and Swift declarations, including Vim.Files.replaceText and the bound Vision children. Separate native-only members from public Actions and States. In CapabilityTree.astro, keep the circuit board layout and reserve every fourth round for a single Event traveling from its source to a subscribed Agent. Distinguish Events from calls and results. Verify rendered paths, label spacing, direction, pause and compact layout against the snapshot.
