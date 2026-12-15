@@ -16,8 +16,8 @@ const figures = [
     width: 1320,
     height: 426,
     title: 'Full-Duplex Input and Output',
-    description:
-      'A new text Signal can arrive while the Agent is still speaking. Speech, text and vision feed Perception on independent channels. Actions can run concurrently, and each result returns to the Agent that initiated it to guide its next decision.',
+    descriptionHtml:
+      'MobileHarness supports <strong>full-duplex interaction</strong> across independent channels. <em>Signals</em> arrive on separate channels for each modality while <em>Actions</em> are scheduled and executed concurrently across output channels. <strong>Perception Agents</strong> interpret incoming Signals. <strong>Cognition Agents</strong> reason over those observations and program behavior by combining Actions. An <strong>Interrupt Signal</strong> can halt an ongoing response at any time. In the <strong>ReACT loop</strong>, Action Results return directly to the initiating Agent, which uses them alongside the current State to decide what to do next.',
     alt: 'Multichannel timeline showing text Signal T2 arriving while speech Action B1 is playing. Speech, Text and Vision enter Perception. Peer Messages target Agents, and Cognition issues Actions. A dashed arrow returns Action Results directly to the initiating Agent.',
   },
   {
@@ -25,8 +25,8 @@ const figures = [
     width: 840,
     height: 405,
     title: 'Actions and the Capability Tree',
-    description:
-      'The Capability Tree starts at System. Agents use load and unload to bring branches into context or release them. An App Node can contain child Apps and expose Actions, States, Events and Resources. Resources include documentation, workflow instructions and other assets. An Action or Tool returns its result to the caller. Agents can read the current State or subscribe to Events, such as new speech transcripts.',
+    descriptionHtml:
+      'Agents use the Actions module to discover and operate Apps through a <strong>Capability Tree</strong> rooted at <em>System</em>. Each <strong>App Node</strong> can contain child App Nodes. As the task changes, Agents load relevant branches into context and unload those they no longer need. Each node can expose four types of capabilities. <strong>Actions</strong> perform operations and return results to the caller. <strong>States</strong> provide snapshots of current data. <strong>Events</strong> can trigger responses from subscribed Agents. <strong>Resources</strong> provide documentation, workflow instructions and other assets.',
     alt: 'An Agent calls Actions or Tools and reads State. Action Results go to the caller and Events go to subscribers. The Capability Tree starts at System. An App Node can expose Actions, States, Events and Resources. Resources include docs, instructions and other assets. App1 and App2 represent child nodes, with an ellipsis indicating more.',
   },
   {
@@ -34,8 +34,8 @@ const figures = [
     width: 840,
     height: 350,
     title: 'Multi-Agent Collaboration',
-    description:
-      'Assistant can ask Writer to create an illustrated article through Gateway. Writer decides whether to accept, manages its own workspace and sends back milestones, questions and the final outcome. Assistant stays available for conversation and can relay follow-up instructions or a request to stop.',
+    descriptionHtml:
+      'Specialized Agents work together through <strong>Gateway</strong>. <em>Assistant</em> delegates a creative task to <em>Writer</em> and stays available to discuss changes with the user. Once Writer accepts the task, it begins working in its own workspace. Through <strong>programming</strong>, Writer can draw illustrations, design colorful documents, create animated visual effects, and even develop interactive games. Assistant relays feedback to Writer, which reports progress, asks questions, and sends back the final result.',
     alt: 'Assistant delegates a goal and sends follow-up input to Writer through Gateway. Writer confirms acceptance and reports progress, questions and completion or failure while each Agent retains its own context and responsibilities.',
   },
 ];
@@ -107,11 +107,11 @@ const diagrams = await Promise.all(
         </a>
       </div>
       <div class="design-list">
-        {diagrams.map(({ url, width, height, title, description, alt }) => (
+        {diagrams.map(({ url, width, height, title, descriptionHtml, alt }) => (
           <article class="design-row">
             <div>
               <h3>{title}</h3>
-              <p>{description}</p>
+              <p set:html={descriptionHtml} />
             </div>
             <figure>
               <a

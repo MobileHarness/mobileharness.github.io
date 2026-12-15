@@ -264,3 +264,39 @@ Remove the heading background and box shadow in CapabilityTree.astro. Preserve s
 ## Diagram fades and inline citation
 
 In src/pages/index.astro place the existing citation anchor and copy controls inside the design section so the homepage has one final scroll stop. In global.css use an ordinary content gap and fade the whole diagram frame once. In BaseLayout.astro wait for each visible diagram to decode and retain immediate display without scripting or under reduced motion. Check delayed and cached media, modal opening, anchor navigation and copying on desktop and phones. Update the site README and validation notes.
+
+## Core Technologies descriptions
+
+Compare each homepage SVG and its labels with the corresponding MobileHarness README figure. In src/pages/index.astro keep the matching diagram titles, alternative text and modal links, and render the README captions as individual paragraphs. Retain a standalone site build. Verify rendered copy and narrow-screen layout. Record the source in the site README.
+
+## Concise diagram descriptions
+
+Summarize each README mechanism in one paragraph in src/pages/index.astro. Omit task examples and specific App paths from the visible copy. Preserve the diagram-specific alternative text and modal controls. Update the site README and verify the rendered summaries.
+
+Clarify in the second description that Events emitted by App Nodes can trigger responses from subscribed Agents.
+
+Describe simultaneous Signal input and behavior programming in the first paragraph, with separate input channels by modality and concurrent Action scheduling and execution across output channels.
+
+In the first diagram description, distinguish interruptible execution from the ReACT loop that uses observed Action Results and State to guide the next decision.
+
+Limit the full-duplex rewrite to the opening. Restore the README explanation of independent channels, Perception, Cognition and direct result delivery, retaining interruption and ReACT feedback. Leave the other descriptions unchanged.
+
+Order the first description by full-duplex channels, Perception and Cognition Agent responsibilities, then Interrupt Signals and the ReACT feedback loop.
+
+Expand the second description in src/pages/index.astro to explain how Agents use Actions, how App Nodes form the tree and what each of the four capability types provides. Keep the wording independent of specific Apps.
+
+Use the third figure in src/pages/index.astro to explain collaboration through Gateway with Assistant and Writer, including code-based illustration, document design, games and animated effects. Preserve the distinction between acceptance and completion.
+
+Make programming explicit in a separate sentence describing Writer’s creative capabilities.
+
+## Footer slogan
+
+Update the shared SiteFooter.astro slogan on the homepage and four demo pages. Preserve the links and layout.
+
+## Writer example order
+
+In src/pages/index.astro order Writer examples by increasing complexity, ending with interactive game development.
+
+## Editorial emphasis
+
+Italicize the shared SiteFooter.astro slogan. In src/pages/index.astro emphasize selected technical concepts and role names using semantic inline markup. Preserve the text and check line wrapping.

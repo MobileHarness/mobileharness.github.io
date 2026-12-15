@@ -190,3 +190,11 @@ Dragged the tree behind the title in light and dark Chrome previews at 1280 × 7
 ## Diagram fades and inline citation
 
 In local Chrome at 390 × 844 and 1440 × 786, the homepage had four top-level sections. The citation link brought the copy controls into view, Copy reported success, and the diagram modal opened. Each of the three figures faded once. With the first SVG held back, opacity progressed from 0 to 0.31 to 1 after release. Reduced motion showed all three immediately with no transition.
+
+## Core Technologies descriptions
+
+All three site SVG files matched the application README assets byte for byte. The five rendered paragraphs matched the source captions after removing Markdown formatting, and all three alternative texts matched. Local Chrome showed no horizontal text overflow at widths of 320, 390, 768 and 1440 CSS pixels. All three diagram dialogs opened and closed.
+
+## Concise diagram descriptions
+
+Local Chrome rendered three summary paragraphs without the named examples or horizontal overflow at 320, 390 and 1440 CSS pixels.
