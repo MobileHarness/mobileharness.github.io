@@ -98,11 +98,19 @@ import { asset, base, categories } from '../content';
                 />
                 <video
                   data-preview={asset(`demos/${slug}/${cover}-preview.mp4`)}
+                  autoplay
                   muted
                   playsinline
                   loop
                   preload="none"
                 ></video>
+                <template>
+                  <img
+                    src={asset(`demos/${slug}/${cover}-preview.webp`)}
+                    alt=""
+                    draggable="false"
+                  />
+                </template>
               </div>
             </div>
           </a>
@@ -157,41 +165,99 @@ import { asset, base, categories } from '../content';
     image.addEventListener('error', () => image.classList.add('failed'));
     if (image.complete) reveal();
   }
-  function setPreview(video: HTMLVideoElement, active: boolean) {
-    if (active === video.hasAttribute('src')) return;
-    if (!active) {
-      video.pause();
+  // Each selection owns its playback attempts and its optional animation.
+  function startPreview(video: HTMLVideoElement) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let animation: HTMLImageElement | undefined;
+
+    function releaseVideo() {
+      if (!video.hasAttribute('src')) return;
+      video.classList.remove('decoded');
       video.removeAttribute('src');
       video.load();
-      video.classList.remove('decoded', 'failed');
-      return;
     }
-    video.muted = true;
-    video.src = video.dataset.preview!;
-    video.play().then(
+    function useAnimation() {
+      if (signal.aborted || !video.hasAttribute('src')) return;
+      releaseVideo();
+      if (animation) return;
+      const template = video.parentElement!.querySelector('template')!;
+      const image = document.importNode(
+        template.content.querySelector('img')!,
+        true,
+      );
+      animation = image;
+      image.addEventListener('load', () => image.classList.add('decoded'), {
+        signal,
+      });
+      image.addEventListener(
+        'error',
+        () => {
+          image.remove();
+          animation = undefined;
+          if (!video.hasAttribute('src')) {
+            preview?.stop();
+            preview = undefined;
+            setControl(false);
+          }
+        },
+        { signal },
+      );
+      video.before(image);
+      section.addEventListener('touchend', retry, { passive: true, signal });
+    }
+    function retry(event: TouchEvent) {
+      if (event.target instanceof Element && event.target.closest('button'))
+        return;
+      section.removeEventListener('touchend', retry);
+      play();
+    }
+    function play() {
+      video.muted = true;
+      video.src = video.dataset.preview!;
+      video.play().then(() => {
+        if (signal.aborted) return;
+        if (video.paused) return useAnimation();
+        video.classList.add('decoded');
+        animation?.remove();
+        animation = undefined;
+      }, useAnimation);
+    }
+    video.addEventListener(
+      'error',
       () => {
-        if (!video.paused) video.classList.add('decoded');
+        if (video.error) useAnimation();
       },
-      (error) => {
-        if (error.name === 'AbortError') return;
-        video.classList.add('failed');
-        if (error.name === 'NotAllowedError') {
-          playing = false;
-          sync();
-        }
-      },
+      { signal },
     );
+    video.addEventListener(
+      'pause',
+      () => {
+        if (video.paused && video.classList.contains('decoded')) useAnimation();
+      },
+      { signal },
+    );
+    play();
+    return {
+      video,
+      stop() {
+        controller.abort();
+        animation?.remove();
+        releaseVideo();
+      },
+    };
   }
-  for (const video of covers) {
-    video.addEventListener('error', () => {
-      if (!video.error) return;
-      video.classList.remove('decoded');
-      video.classList.add('failed');
-    });
+  let preview: ReturnType<typeof startPreview> | undefined;
+  function setControl(enabled: boolean) {
+    toggle.setAttribute(
+      'aria-label',
+      enabled ? 'Pause preview' : 'Play preview',
+    );
+    toggle.classList.toggle('paused', !enabled);
   }
   const panels = section.querySelectorAll<HTMLAnchorElement>('.panel');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let playing = !reduced.matches;
+  let manualPlayback: boolean | undefined;
   let visible = false;
   section.classList.add('ready');
   const carousel = EmblaCarousel(
@@ -206,18 +272,20 @@ import { asset, base, categories } from '../content';
   );
   function sync() {
     const current = carousel.selectedScrollSnap();
-    covers.forEach((video, i) => {
+    const playing = manualPlayback ?? !reduced.matches;
+    const active =
+      visible && playing && !document.hidden ? covers[current] : undefined;
+    if (active !== preview?.video) {
+      preview?.stop();
+      preview = active && startPreview(active);
+    }
+    covers.forEach((_, i) => {
       const selected = i === current;
-      setPreview(video, selected && visible && playing && !document.hidden);
       panels[i].tabIndex = selected ? 0 : -1;
       dots[i].setAttribute('aria-current', String(selected));
       carousel.slideNodes()[i].classList.toggle('selected', selected);
     });
-    toggle.setAttribute(
-      'aria-label',
-      playing ? 'Pause preview' : 'Play preview',
-    );
-    toggle.classList.toggle('paused', !playing);
+    setControl(playing);
   }
   section
     .querySelectorAll<HTMLElement>('[hidden]')
@@ -241,11 +309,11 @@ import { asset, base, categories } from '../content';
         .focus({ preventScroll: true });
   });
   toggle.addEventListener('click', () => {
-    playing = !playing;
+    manualPlayback = !preview;
     sync();
   });
   reduced.addEventListener('change', () => {
-    playing = !reduced.matches;
+    if (manualPlayback) manualPlayback = undefined;
     sync();
   });
   document.addEventListener('visibilitychange', sync);
@@ -429,7 +497,7 @@ import { asset, base, categories } from '../content';
   }
   .ready
     .screen:has(img:first-child.failed):not(
-      :has(.decoded, video[src]:not(.failed))
+      :has(.decoded, video[src])
     )::before {
     content: 'Preview unavailable';
     color: #c3d4eb;

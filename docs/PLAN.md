@@ -330,3 +330,7 @@ Schedule one interaction setup at idle after the first paint opportunity, with a
 During fitting, read section and field geometry before writing SVG transforms. Cache the relative center and viewport extents for drag limits and refresh them on resize. Keep zoom anchoring in client coordinates.
 
 Use the same minimum visible fraction for setup and offscreen suspension so a shared edge with the hero cannot keep later rounds running.
+
+## Mobile Features autoplay
+
+In src/components/FeatureCarousel.astro, allow native muted inline autoplay only on the visible, selected preview. Keep a browser refusal local to that preview. On refusal, load an animated WebP of the same clip from the existing public/media/demos feature directory and retry the MP4 on a touch gesture. Preserve the still poster if playback and animation are unavailable. Release both sources and ignore late completions on slide change, pause, section exit or tab hide. Respect reduced motion and manual pause. Document the fallback export in README.md and test both permitted and denied playback, source cleanup, gestures and transfer behavior on local builds.
