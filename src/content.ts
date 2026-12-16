@@ -30,9 +30,16 @@ export const categories = [
     subtitle: 'See, hear, and talk in real time.',
     description:
       'Press and hold the eyes to start a conversation. Watch captions appear as you speak and see how the Assistant responds with speech and expressions. Interruption support depends on the audio route and model.',
-    cover: 'start-listening-demo',
+    cover: 'hello',
     galleryGif: { item: 'start-listening-demo', file: 'start-listening-demo' },
     media: [
+      video(
+        'hello',
+        'Hello, Jarvis',
+        'Watch the Assistant change expressions and take a photo on request. Captions show the conversation, and the recording includes a chime and the camera shutter.',
+        '0:49',
+        'With sound',
+      ),
       video(
         'start-listening-demo',
         'Start Listening',

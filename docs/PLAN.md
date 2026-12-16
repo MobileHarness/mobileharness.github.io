@@ -334,3 +334,7 @@ Use the same minimum visible fraction for setup and offscreen suspension so a sh
 ## Mobile Features autoplay
 
 In src/components/FeatureCarousel.astro, allow native muted inline autoplay only on the visible, selected preview. Keep a browser refusal local to that preview. On refusal, load an animated WebP of the same clip from the existing public/media/demos feature directory and retry the MP4 on a touch gesture. Preserve the still poster if playback and animation are unavailable. Release both sources and ignore late completions on slide change, pause, section exit or tab hide. Respect reduced motion and manual pause. Document the fallback export in README.md and test both permitted and denied playback, source cleanup, gestures and transfer behavior on local builds.
+
+## Hello recording for Multimodal Interaction
+
+Keep the original hello.MP4 in ignored media-originals. Cut just before the Control Center transition at 49.17 seconds. In public/media/demos/voice export a full H.264/AAC recording, a WebP poster, a silent MP4 loop and its animated WebP fallback. Retire the two superseded homepage preview files while retaining the Start Listening recording, still and GIF. In src/content.ts select hello as the voice cover and first gallery example, describing the captioned interaction and recorded sound effects. Keep the existing carousel, gallery, sharing and player interfaces. Update README.md and validate the cut, media formats, poster, preview fallback and gallery playback on the local build.
