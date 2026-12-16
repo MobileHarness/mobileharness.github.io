@@ -131,6 +131,7 @@ for (const point of points) {
 // Route each fan from ordered pins. Outer traces turn first, leaving a
 // separate horizontal run for each terminal and room for its neighbors.
 const traces = new Map<string, string>();
+const bounds: { top: number; bottom: number; right: number }[] = [];
 for (const parent of points.filter((p) => p.kind === 'branch')) {
   const children = points
     .filter((p) => p.path && p.parent === parent.path)
@@ -147,6 +148,12 @@ for (const parent of points.filter((p) => p.kind === 'branch')) {
       (dx - Math.sign(dx) * diagonal) * (0.1 + 0.36 * (1 - Math.abs(lane)));
     const elbowX = turn + Math.sign(dx) * diagonal;
     const elbowY = pinY + Math.sign(dy) * diagonal;
+    // All bends stay between the two endpoints on both axes.
+    bounds.push({
+      top: Math.min(pinY, child.y),
+      bottom: Math.max(pinY, child.y),
+      right: Math.max(parent.x, child.x),
+    });
     traces.set(
       child.path,
       `M${parent.x} ${pinY} H${turn} L${elbowX} ${elbowY} V${child.y} H${child.x}`,
@@ -170,6 +177,24 @@ const entranceDuration = Math.max(...arrivals.values()) + 360;
 const rightmost = Math.max(...points.map((point) => point.x));
 const top = Math.min(...points.map((point) => point.y)) - 32;
 const bottom = Math.max(...points.map((point) => point.y)) + 32;
+// The caption envelope and pan limits are in unscaled SVG coordinates.
+const bandHeight = 10;
+const bandStart = Math.floor(top / bandHeight);
+const bandEnd = Math.ceil(bottom / bandHeight);
+const margin = Array<number>(bandEnd - bandStart + 1).fill(0);
+for (const edge of bounds) {
+  const last = Math.floor(edge.bottom / bandHeight) - bandStart;
+  for (let i = Math.ceil(edge.top / bandHeight) - bandStart; i <= last; i++) {
+    margin[i] = Math.max(margin[i], Math.ceil(edge.right));
+  }
+}
+const geometry = {
+  tipTop: Math.min(...bounds.map((edge) => edge.top)) - 5,
+  tipBottom: Math.max(...bounds.map((edge) => edge.bottom)) + 5,
+  bandHeight,
+  bandStart,
+  margin,
+};
 function centeredViewBox(left: number, right: number, sideRoom: number) {
   const width = right - left + 2 * sideRoom;
   const height = bottom - top;
@@ -230,6 +255,7 @@ const kindName = {
         class="tree"
         style={`--launch:${launch}ms;--entrance:${entranceDuration}ms`}
         viewBox={desktopView}
+        data-geometry={JSON.stringify(geometry)}
         data-desktop-view={desktopView}
         data-phone-view={phoneView}
         role="img"
@@ -991,511 +1017,558 @@ const kindName = {
 </style>
 <script>
   const section = document.querySelector<HTMLElement>('#capability-tree')!;
-  const groups = Array.from(
-    section.querySelectorAll<SVGGElement>('g[data-path]'),
-  );
-  const byPath = new Map(groups.map((g) => [g.dataset.path!, g]));
-  const events = groups.filter((g) => g.dataset.kind === 'event');
-  const resultLabel = section.querySelector('.result-label')!;
-  const nodes = groups.filter((g) => g.dataset.kind === 'branch');
-  const loads = nodes.map((node) => ({
-    node,
-    actions: groups.filter(
-      (g) =>
-        g.dataset.kind === 'action' && g.dataset.parent === node.dataset.path,
-    ),
-  }));
-  const stateWords = Array.from(
-    section.querySelectorAll<SVGGElement>('.reflected-state'),
-  );
-  const callLabel = section.querySelector('.call-label')!;
-  const button = section.querySelector('button')!;
   const svg = section.querySelector<SVGSVGElement>('.tree')!;
-  const field = section.querySelector<HTMLElement>('.field')!;
-  let panX = 0,
-    panY = 0;
-  let zoom = 1;
-  let offsetY = 0;
-  let halfWidth = 0;
-  let topExtent = 0;
-  let bottomExtent = 0;
-  const pointers = new Map<number, { x: number; y: number }>();
-  function pan(x: number, y: number) {
-    const frame = section.getBoundingClientRect();
-    const centerY =
-      field.getBoundingClientRect().top -
-      frame.top +
-      field.clientHeight / 2 +
-      offsetY;
-    const limitX = halfWidth * zoom + frame.width * 0.2;
-    // Once taller than the viewport, the opposite end becomes the stop.
-    const top = topExtent * zoom - centerY;
-    const bottom = frame.height - centerY - bottomExtent * zoom;
-    panX = Math.max(-limitX, Math.min(limitX, x));
-    panY = Math.max(Math.min(top, bottom), Math.min(Math.max(top, bottom), y));
-    svg.style.translate = `${panX}px ${offsetY + panY}px`;
-    svg.style.scale = String(zoom);
-  }
-  function resetView() {
-    zoom = 1;
-    pan(0, 0);
-  }
-  // Keep the same point in the drawing under the gesture midpoint, even
-  // when a pan limit temporarily prevents following one of the fingers.
-  function anchor(x: number, y: number) {
-    const rect = svg.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    return { x, y, zoom, panX, panY, dx: x - cx, dy: y - cy };
-  }
-  function applyZoom(
-    start: ReturnType<typeof anchor>,
-    factor: number,
-    x: number,
-    y: number,
-  ) {
-    zoom = Math.max(1, Math.min(5, start.zoom * factor));
-    if (zoom === 1 && factor < 1) return resetView();
-    const delta = 1 - zoom / start.zoom;
-    pan(
-      start.panX + x - start.x + start.dx * delta,
-      start.panY + y - start.y + start.dy * delta,
-    );
-  }
-  function magnify(factor: number, x: number, y: number) {
-    applyZoom(anchor(x, y), factor, x, y);
-  }
-  let pinch: { start: ReturnType<typeof anchor>; distance: number } | undefined;
-  section.addEventListener('pointerdown', (e) => {
-    if (e.target instanceof Node && button.contains(e.target)) return;
-    if (e.button !== 0 || pointers.size >= 2) return;
-    field.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinch = {
-        start: anchor((a.x + b.x) / 2, (a.y + b.y) / 2),
-        distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-      };
-    }
-    field.classList.add('dragging');
-  });
-  field.addEventListener('pointermove', (e) => {
-    const point = pointers.get(e.pointerId);
-    if (!point) return;
-    const dx = e.clientX - point.x;
-    const dy = e.clientY - point.y;
-    const other = [...pointers.values()].find((p) => p !== point);
-    if (other && pinch) {
-      applyZoom(
-        pinch.start,
-        Math.hypot(e.clientX - other.x, e.clientY - other.y) / pinch.distance,
-        (e.clientX + other.x) / 2,
-        (e.clientY + other.y) / 2,
-      );
-    } else {
-      pan(panX + dx, panY + dy);
-    }
-    point.x = e.clientX;
-    point.y = e.clientY;
-  });
-  field.addEventListener('lostpointercapture', (e) => {
-    pointers.delete(e.pointerId);
-    pinch = undefined;
-    if (!pointers.size) field.classList.remove('dragging');
-  });
-  field.addEventListener('dblclick', resetView);
-  // Chromium and Firefox expose trackpad pinches as modified wheel events.
-  section.addEventListener(
-    'wheel',
-    (e) => {
-      if (!e.ctrlKey || !e.cancelable) return;
-      e.preventDefault();
-      const pixels =
-        e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
-      magnify(Math.exp(-pixels * 0.008), e.clientX, e.clientY);
-    },
-    { passive: false },
-  );
-  // Safari on macOS sends cumulative gesture scales instead.
-  let lastScale = 1;
-  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
-    section.addEventListener(type, (event) => {
-      event.preventDefault();
-      if (pointers.size >= 2) return;
-      const e = event as MouseEvent & { scale: number };
-      if (type === 'gesturechange' && lastScale > 0)
-        magnify(e.scale / lastScale, e.clientX, e.clientY);
-      lastScale = type === 'gestureend' ? 1 : e.scale;
-    });
-  }
-  field.addEventListener('keydown', (e) => {
-    switch (e.key) {
-      case '+':
-      case '=':
-      case '-': {
-        const rect = section.getBoundingClientRect();
-        magnify(
-          e.key === '-' ? 0.8 : 1.25,
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
-        );
-        break;
-      }
-      case '0':
-      case 'Home':
-        resetView();
-        break;
-      case 'ArrowLeft':
-        pan(panX - 32, panY);
-        break;
-      case 'ArrowRight':
-        pan(panX + 32, panY);
-        break;
-      case 'ArrowUp':
-        pan(panX, panY - 32);
-        break;
-      case 'ArrowDown':
-        pan(panX, panY + 32);
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-  });
-
-  const slots = Array.from(svg.querySelectorAll<SVGGElement>('.caption-slot'));
-  const compact = matchMedia('(max-width: 760px), (orientation: portrait)');
-  // All curves stay between their endpoints. Cache the furthest ink in each
-  // horizontal band to keep captions outside the fan, including other paths.
-  const bounds = Array.from(
-    svg.querySelectorAll<SVGPathElement>('.twig'),
-    (edge) => edge.getBBox(),
-  );
-  // The viewBox includes padding. Stop on the outer terminal pads instead.
-  const tipTop = Math.min(...bounds.map((edge) => edge.y)) - 5;
-  const tipBottom = Math.max(...bounds.map((edge) => edge.y + edge.height)) + 5;
-  const bandStart = Math.floor(svg.viewBox.baseVal.y / 10);
-  const bandEnd = Math.ceil(
-    (svg.viewBox.baseVal.y + svg.viewBox.baseVal.height) / 10,
-  );
-  const margin = Array.from({ length: bandEnd - bandStart + 1 }, (_, band) => {
-    const y = (band + bandStart) * 10;
-    let right = 0;
-    for (const box of bounds) {
-      if (box.y <= y + 10 && box.y + box.height >= y)
-        right = Math.max(right, box.x + box.width);
-    }
-    return right;
-  });
-  const hop = 150,
-    fade = 180;
-  let captionWidth = 1;
-  function fit() {
-    svg.setAttribute(
-      'viewBox',
-      compact.matches ? svg.dataset.phoneView! : svg.dataset.desktopView!,
-    );
-    const box = svg.viewBox.baseVal;
-    const width = field.clientWidth;
-    const height = field.clientHeight;
-    if (!width || !height) return;
-    const frame = section.getBoundingClientRect();
-    const wide = !compact.matches && width >= 1100;
-    // On very tall desktops the title stops moving outward at the page
-    // gutter limit. Ease the tree below it as the upper fan grows wider.
-    const heading = section
-      .querySelector('#tree-heading')!
-      .getBoundingClientRect();
-    const extraTop = wide
-      ? Math.min(
-          heading.bottom - frame.top,
-          Math.max(0, (frame.height - 1080) * 0.3),
-        )
-      : 0;
-    const sx = width / box.width;
-    const sy = Math.min(
-      (wide ? frame.height * 0.96 - extraTop : height * 0.94) / box.height,
-      sx * (compact.matches ? 2 : 1),
-    );
-    const ratio = sy / sx;
-    svg.style.height = `${box.height * sy}px`;
-    svg.setAttribute(
-      'preserveAspectRatio',
-      ratio > 1 ? 'none' : 'xMidYMid meet',
-    );
-    captionWidth = Math.max(1, ratio);
-    svg.style.setProperty('--caption-width', String(captionWidth));
-    // Widen the labels and chips independently of the compressed traces.
-    svg.style.setProperty('--label-width', String(Math.max(1.4, ratio * 1.35)));
-    svg.style.setProperty('--chip-width', String(Math.max(1, ratio) / 0.58));
-    for (const group of ['.canopy', '.exchange']) {
-      svg
-        .querySelector(group)!
-        .setAttribute(
-          'transform',
-          compact.matches ? 'scale(.58 1)' : 'scale(1)',
-        );
-    }
-    // The narrow upper branches fit between the two fixed controls on wide screens.
-    offsetY = wide
-      ? frame.top +
-        (frame.height + extraTop) / 2 -
-        field.getBoundingClientRect().top -
-        height / 2
-      : 0;
-    const mid = box.y + box.height / 2;
-    topExtent = (mid - tipTop) * sy;
-    bottomExtent = (tipBottom - mid) * sy;
-    halfWidth = (Math.min(1, ratio) * width) / 2;
-    pan(panX, panY);
-  }
-  new ResizeObserver(fit).observe(field);
-  fit();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let running = !reduced.matches;
-  if (running) svg.classList.add('waiting');
-  const wave = svg.querySelector('.intro-wave')!;
-  function finishEntrance() {
-    if (!svg.classList.contains('unfolding')) return;
-    svg.classList.remove('unfolding');
-    sync();
+  if (!reduced.matches) svg.classList.add('waiting');
+
+  let updateVisibility:
+    ((entry: IntersectionObserverEntry) => void) | undefined;
+  const startup = new AbortController();
+  function start() {
+    if (updateVisibility) return;
+    startup.abort();
+    updateVisibility = initializeTree();
   }
-  wave.addEventListener('animationend', finishEntrance);
-  wave.addEventListener('animationcancel', finishEntrance);
-  let visible = false;
-  let timer: number | undefined;
-  function pick<T>(items: readonly T[]): T {
-    return items[Math.floor(Math.random() * items.length)];
-  }
-  function sample<T>(items: readonly T[], limit: number): T[] {
-    const pool = [...items];
-    const result: T[] = [];
-    while (result.length < limit && pool.length) {
-      result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    }
-    return result;
-  }
-  const apps = new Map<string, typeof loads>();
-  for (const load of loads) {
-    const app = load.node.dataset.path!.split('.')[0];
-    if (!app) continue;
-    if (!apps.has(app)) apps.set(app, []);
-    apps.get(app)!.push(load);
-  }
-  let previous: string | undefined;
-  function chooseCalls() {
-    const roll = Math.random();
-    const concurrent = roll >= 0.2 && apps.size >= 2;
-    const roundLoads = concurrent
-      ? sample([...apps.values()], roll < 0.6 ? 2 : 3).map((app) => pick(app))
-      : [
-          pick(
-            loads.filter(
-              (load) =>
-                loads.length === 1 || load.node.dataset.path !== previous,
-            ),
-          ),
-        ];
-    previous = roundLoads[0].node.dataset.path;
-    const selected = concurrent
-      ? roundLoads
-          .filter((load) => load.actions.length)
-          .map((load) => pick(load.actions))
-      : sample(roundLoads[0].actions, 1 + Math.floor(Math.random() * 3));
-    return { roundLoads, selected };
-  }
-  let round = 0;
-  function draw() {
-    const notification = events.length > 0 && ++round % 4 === 0;
-    const { roundLoads, selected } = notification
-      ? { roundLoads: [], selected: [pick(events)] }
-      : chooseCalls();
-    svg.classList.toggle('notification', notification);
-    resultLabel.textContent = notification ? 'Event' : 'Result';
-    // System is resident. Ancestors traversed to reach a selected branch
-    // provide navigation only and do not expose their other members.
-    const expanded = new Set([
-      '',
-      ...roundLoads.map((load) => load.node.dataset.path!),
-    ]);
-    const visibleWords = stateWords.filter((word) => {
-      const visible = !notification && expanded.has(word.dataset.owner!);
-      word.classList.toggle('used', visible);
-      return visible;
-    });
-    const columns = visibleWords.length > 8 ? 2 : 1;
-    visibleWords.forEach((word, i) => {
-      const above = i % 2 === 0;
-      const index = Math.floor(i / 2);
-      const row = Math.floor(index / columns);
-      const x =
-        columns === 2
-          ? index % 2 === 0
-            ? -72
-            : 68
-          : [-25, 34, -45, 16][index % 4];
-      const y =
-        (above ? -70 : 78) + (above ? -1 : 1) * (row * 48 + (index % 2) * 9);
-      word.setAttribute('transform', `translate(${x} ${y})`);
-      const name = word.querySelector<SVGTextElement>('.state-name')!;
-      name.style.fontSize = [19, 16, 17, 15][i % 4] + 'px';
-      for (const text of word.querySelectorAll('text')) {
-        text.removeAttribute('textLength');
-        if (text.getComputedTextLength() > 124) {
-          text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-          text.setAttribute('textLength', '124');
-        }
-      }
-      const owner = byPath.get(word.dataset.owner!)!;
-      word.style.setProperty(
-        '--arrival',
-        hop + hop * Number(owner.dataset.depth) + 'ms',
-      );
-    });
-    callLabel.textContent = selected.length ? 'Call' : 'Load';
-    selected.sort(
-      (a, b) =>
-        a.querySelector('circle')!.cy.baseVal.value -
-        b.querySelector('circle')!.cy.baseVal.value,
-    );
-    const active = new Set(['']);
-    const maxDepth = Math.max(
-      ...roundLoads.map((load) => Number(load.node.dataset.depth)),
-      ...selected.map((g) => Number(g.dataset.depth)),
-    );
-    const arrival = (notification ? 0 : hop) + hop * maxDepth;
-    const returnAt = arrival + 150;
-    // Event captions appear at emission. Call captions appear at the endpoint.
-    const exitAt = Math.max(
-      returnAt + hop + 200,
-      notification ? 1200 : arrival + 550,
-    );
-    svg.style.setProperty('--hop', hop + 'ms');
-    svg.style.setProperty('--return-at', returnAt + 'ms');
-    svg.style.setProperty('--exit-at', exitAt + 'ms');
-    const spacing = compact.matches ? 56 : 48;
-    const ys = selected.map((g) => g.querySelector('circle')!.cy.baseVal.value);
-    for (let i = 1; i < ys.length; i++)
-      ys[i] = Math.max(ys[i], ys[i - 1] + spacing);
-    if (ys.length)
-      ys[ys.length - 1] = Math.min(
-        ys[ys.length - 1],
-        svg.viewBox.baseVal.y + svg.viewBox.baseVal.height - 30,
-      );
-    for (let i = ys.length - 2; i >= 0; i--)
-      ys[i] = Math.min(ys[i], ys[i + 1] - spacing);
-    slots.forEach((slot, i) => {
-      const leaf = selected[i];
-      slot.classList.toggle('used', Boolean(leaf));
-      if (!leaf) return;
-      const parts = leaf.dataset.path!.split('.');
-      slot.querySelector('.caption-member')!.textContent = parts.pop()!;
-      slot.querySelector('.caption-owner')!.textContent =
-        parts.join('.') || 'System';
-      const y = ys[i];
-      const right = Math.max(
-        ...margin.slice(
-          Math.max(0, Math.floor((y - 24) / 10) - bandStart),
-          Math.ceil((y + 26) / 10) - bandStart + 1,
-        ),
-      );
-      const scale = compact.matches ? 0.58 : 1;
-      const x = right * scale + 16;
-      const baseline = y - 7;
-      const available =
-        (svg.viewBox.baseVal.x + svg.viewBox.baseVal.width - x - 10) /
-        (1.12 * captionWidth);
-      for (const text of slot.querySelectorAll('text')) {
-        text.removeAttribute('textLength');
-        if (text.getComputedTextLength() > available) {
-          text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-          text.setAttribute('textLength', String(available));
-        }
-      }
-      const endpoint = leaf.querySelector('circle')!;
-      const dx = endpoint.cx.baseVal.value * scale - x + 5;
-      const dy = endpoint.cy.baseVal.value - baseline;
-      slot.setAttribute('transform', `translate(${x} ${baseline})`);
-      slot
-        .querySelector('.caption-guide')!
-        .setAttribute('d', `M ${dx} ${dy} Q -12 ${dy} -7 4`);
-      slot.style.setProperty(
-        '--arrival',
-        notification ? '0ms' : hop + hop * Number(leaf.dataset.depth) + 'ms',
-      );
-    });
-    for (const target of [
-      ...roundLoads.map((load) => load.node),
-      ...selected,
-    ]) {
-      let path = target.dataset.path!;
-      while (path) {
-        active.add(path);
-        path = path.split('.').slice(0, -1).join('.');
-      }
-    }
-    svg.classList.remove('round');
-    for (const g of groups) g.classList.remove('lit');
-    section.getBoundingClientRect();
-    svg.classList.add('round');
-    section
-      .querySelectorAll<SVGTextElement>('[data-label]')
-      .forEach((label) =>
-        label.classList.toggle('selected', active.has(label.dataset.label!)),
-      );
-    for (const path of active) {
-      const g = byPath.get(path)!;
-      const depth = Number(g.dataset.depth);
-      const delay = notification ? (maxDepth - depth) * hop : depth * hop;
-      g.style.setProperty('--delay', delay + 'ms');
-      g.classList.add('lit');
-    }
-    timer = window.setTimeout(draw, exitAt + fade);
-  }
-  function sync() {
-    window.clearTimeout(timer);
-    section.classList.toggle(
-      'suspended',
-      !running || !visible || document.hidden,
-    );
-    button.title = running ? 'Pause animation' : 'Play animation';
-    button.setAttribute('aria-label', button.title);
-    button.dataset.running = String(running);
-    if (!running || reduced.matches)
-      svg.classList.remove('waiting', 'unfolding');
-    if (!visible || document.hidden) svg.classList.remove('unfolding');
-    if (!loads.length || !running || !visible || document.hidden) return;
-    if (svg.classList.replace('waiting', 'unfolding')) return;
-    if (!svg.classList.contains('unfolding')) draw();
-  }
-  compact.addEventListener('change', () => {
-    fit();
-    sync();
-  });
-  button.hidden = loads.length === 0;
-  button.addEventListener('click', () => {
-    running = !running;
-    sync();
-  });
-  reduced.addEventListener('change', () => {
-    running = !reduced.matches;
-    sync();
-  });
-  document.addEventListener('visibilitychange', sync);
+
+  // The next section can overlap the bottom of the hero by a fractional pixel.
+  const minimumVisibleRatio = 0.001;
+  const entranceRatio = 0.65;
   new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        // Wait until the root is in view. Later rounds can run until fully offscreen.
-        const next = svg.classList.contains('waiting')
-          ? entry.intersectionRatio >= 0.65
-          : entry.isIntersecting;
-        if (next === visible) continue;
-        visible = next;
-        sync();
+        if (entry.intersectionRatio >= minimumVisibleRatio) start();
+        updateVisibility?.(entry);
       }
     },
-    { threshold: [0, 0.65] },
+    { threshold: [minimumVisibleRatio, entranceRatio] },
   ).observe(section);
-  sync();
+
+  if (location.hash === '#' + section.id) {
+    start();
+  } else {
+    const { signal } = startup;
+    section.addEventListener('focusin', start, { signal });
+    section.addEventListener('pointerdown', start, { signal, capture: true });
+    // Give the hero a paint opportunity before requesting idle work.
+    requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        if (typeof requestIdleCallback === 'function') {
+          const id = requestIdleCallback(start, { timeout: 1200 });
+          signal.addEventListener('abort', () => cancelIdleCallback(id));
+        } else {
+          const id = window.setTimeout(start, 100);
+          signal.addEventListener('abort', () => clearTimeout(id));
+        }
+      });
+    });
+  }
+
+  function initializeTree() {
+    const groups = Array.from(
+      section.querySelectorAll<SVGGElement>('g[data-path]'),
+    );
+    const byPath = new Map(groups.map((g) => [g.dataset.path!, g]));
+    const events = groups.filter((g) => g.dataset.kind === 'event');
+    const resultLabel = section.querySelector('.result-label')!;
+    const actions = new Map<string, SVGGElement[]>();
+    for (const group of groups) {
+      if (group.dataset.kind !== 'action') continue;
+      const parent = group.dataset.parent!;
+      if (!actions.has(parent)) actions.set(parent, []);
+      actions.get(parent)!.push(group);
+    }
+    const nodes = groups.filter((g) => g.dataset.kind === 'branch');
+    const loads = nodes.map((node) => ({
+      node,
+      actions: actions.get(node.dataset.path!) ?? [],
+    }));
+    const stateWords = Array.from(
+      section.querySelectorAll<SVGGElement>('.reflected-state'),
+    );
+    const callLabel = section.querySelector('.call-label')!;
+    const button = section.querySelector('button')!;
+    const field = section.querySelector<HTMLElement>('.field')!;
+    let panX = 0,
+      panY = 0;
+    let zoom = 1;
+    let offsetY = 0;
+    let centerY = 0;
+    let frameWidth = 0;
+    let frameHeight = 0;
+    let halfWidth = 0;
+    let topExtent = 0;
+    let bottomExtent = 0;
+    const pointers = new Map<number, { x: number; y: number }>();
+    function pan(x: number, y: number) {
+      const limitX = halfWidth * zoom + frameWidth * 0.2;
+      // Once taller than the viewport, the opposite end becomes the stop.
+      const top = topExtent * zoom - centerY;
+      const bottom = frameHeight - centerY - bottomExtent * zoom;
+      panX = Math.max(-limitX, Math.min(limitX, x));
+      panY = Math.max(
+        Math.min(top, bottom),
+        Math.min(Math.max(top, bottom), y),
+      );
+      svg.style.translate = `${panX}px ${offsetY + panY}px`;
+      svg.style.scale = String(zoom);
+    }
+    function resetView() {
+      zoom = 1;
+      pan(0, 0);
+    }
+    // Keep the same point in the drawing under the gesture midpoint, even
+    // when a pan limit temporarily prevents following one of the fingers.
+    function anchor(x: number, y: number) {
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      return { x, y, zoom, panX, panY, dx: x - cx, dy: y - cy };
+    }
+    function applyZoom(
+      start: ReturnType<typeof anchor>,
+      factor: number,
+      x: number,
+      y: number,
+    ) {
+      zoom = Math.max(1, Math.min(5, start.zoom * factor));
+      if (zoom === 1 && factor < 1) return resetView();
+      const delta = 1 - zoom / start.zoom;
+      pan(
+        start.panX + x - start.x + start.dx * delta,
+        start.panY + y - start.y + start.dy * delta,
+      );
+    }
+    function magnify(factor: number, x: number, y: number) {
+      applyZoom(anchor(x, y), factor, x, y);
+    }
+    let pinch:
+      { start: ReturnType<typeof anchor>; distance: number } | undefined;
+    section.addEventListener('pointerdown', (e) => {
+      if (e.target instanceof Node && button.contains(e.target)) return;
+      if (e.button !== 0 || pointers.size >= 2) return;
+      field.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = {
+          start: anchor((a.x + b.x) / 2, (a.y + b.y) / 2),
+          distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        };
+      }
+      field.classList.add('dragging');
+    });
+    field.addEventListener('pointermove', (e) => {
+      const point = pointers.get(e.pointerId);
+      if (!point) return;
+      const dx = e.clientX - point.x;
+      const dy = e.clientY - point.y;
+      const other = [...pointers.values()].find((p) => p !== point);
+      if (other && pinch) {
+        applyZoom(
+          pinch.start,
+          Math.hypot(e.clientX - other.x, e.clientY - other.y) / pinch.distance,
+          (e.clientX + other.x) / 2,
+          (e.clientY + other.y) / 2,
+        );
+      } else {
+        pan(panX + dx, panY + dy);
+      }
+      point.x = e.clientX;
+      point.y = e.clientY;
+    });
+    field.addEventListener('lostpointercapture', (e) => {
+      pointers.delete(e.pointerId);
+      pinch = undefined;
+      if (!pointers.size) field.classList.remove('dragging');
+    });
+    field.addEventListener('dblclick', resetView);
+    // Chromium and Firefox expose trackpad pinches as modified wheel events.
+    section.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey || !e.cancelable) return;
+        e.preventDefault();
+        const pixels =
+          e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
+        magnify(Math.exp(-pixels * 0.008), e.clientX, e.clientY);
+      },
+      { passive: false },
+    );
+    // Safari on macOS sends cumulative gesture scales instead.
+    let lastScale = 1;
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      section.addEventListener(type, (event) => {
+        event.preventDefault();
+        if (pointers.size >= 2) return;
+        const e = event as MouseEvent & { scale: number };
+        if (type === 'gesturechange' && lastScale > 0)
+          magnify(e.scale / lastScale, e.clientX, e.clientY);
+        lastScale = type === 'gestureend' ? 1 : e.scale;
+      });
+    }
+    field.addEventListener('keydown', (e) => {
+      switch (e.key) {
+        case '+':
+        case '=':
+        case '-': {
+          const rect = section.getBoundingClientRect();
+          magnify(
+            e.key === '-' ? 0.8 : 1.25,
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          break;
+        }
+        case '0':
+        case 'Home':
+          resetView();
+          break;
+        case 'ArrowLeft':
+          pan(panX - 32, panY);
+          break;
+        case 'ArrowRight':
+          pan(panX + 32, panY);
+          break;
+        case 'ArrowUp':
+          pan(panX, panY - 32);
+          break;
+        case 'ArrowDown':
+          pan(panX, panY + 32);
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    });
+
+    const slots = Array.from(
+      svg.querySelectorAll<SVGGElement>('.caption-slot'),
+    );
+    const compact = matchMedia('(max-width: 760px), (orientation: portrait)');
+    const {
+      tipTop,
+      tipBottom,
+      bandHeight,
+      bandStart,
+      margin,
+    }: {
+      tipTop: number;
+      tipBottom: number;
+      bandHeight: number;
+      bandStart: number;
+      margin: number[];
+    } = JSON.parse(svg.dataset.geometry!);
+    const hop = 150,
+      fade = 180;
+    let captionWidth = 1;
+    function fit() {
+      const width = field.clientWidth;
+      const height = field.clientHeight;
+      if (!width || !height) return;
+      const frame = section.getBoundingClientRect();
+      const wide = !compact.matches && width >= 1100;
+      // On very tall desktops the title stops moving outward at the page
+      // gutter limit. Ease the tree below it as the upper fan grows wider.
+      const heading = section
+        .querySelector('#tree-heading')!
+        .getBoundingClientRect();
+      const extraTop = wide
+        ? Math.min(
+            heading.bottom - frame.top,
+            Math.max(0, (frame.height - 1080) * 0.3),
+          )
+        : 0;
+      // Cache relative measurements before changing SVG layout. Scrolling
+      // moves the field and its containing section by the same amount.
+      frameWidth = frame.width;
+      frameHeight = frame.height;
+      const fieldCenter =
+        field.getBoundingClientRect().top - frame.top + height / 2;
+      centerY = wide ? (frameHeight + extraTop) / 2 : fieldCenter;
+      offsetY = centerY - fieldCenter;
+      svg.setAttribute(
+        'viewBox',
+        compact.matches ? svg.dataset.phoneView! : svg.dataset.desktopView!,
+      );
+      const box = svg.viewBox.baseVal;
+      const sx = width / box.width;
+      const sy = Math.min(
+        (wide ? frame.height * 0.96 - extraTop : height * 0.94) / box.height,
+        sx * (compact.matches ? 2 : 1),
+      );
+      const ratio = sy / sx;
+      svg.style.height = `${box.height * sy}px`;
+      svg.setAttribute(
+        'preserveAspectRatio',
+        ratio > 1 ? 'none' : 'xMidYMid meet',
+      );
+      captionWidth = Math.max(1, ratio);
+      svg.style.setProperty('--caption-width', String(captionWidth));
+      // Widen the labels and chips independently of the compressed traces.
+      svg.style.setProperty(
+        '--label-width',
+        String(Math.max(1.4, ratio * 1.35)),
+      );
+      svg.style.setProperty('--chip-width', String(Math.max(1, ratio) / 0.58));
+      for (const group of ['.canopy', '.exchange']) {
+        svg
+          .querySelector(group)!
+          .setAttribute(
+            'transform',
+            compact.matches ? 'scale(.58 1)' : 'scale(1)',
+          );
+      }
+      const mid = box.y + box.height / 2;
+      topExtent = (mid - tipTop) * sy;
+      bottomExtent = (tipBottom - mid) * sy;
+      halfWidth = (Math.min(1, ratio) * width) / 2;
+      pan(panX, panY);
+    }
+    new ResizeObserver(fit).observe(field);
+    fit();
+    let running = !reduced.matches;
+    const wave = svg.querySelector('.intro-wave')!;
+    function finishEntrance() {
+      if (!svg.classList.contains('unfolding')) return;
+      svg.classList.remove('unfolding');
+      sync();
+    }
+    wave.addEventListener('animationend', finishEntrance);
+    wave.addEventListener('animationcancel', finishEntrance);
+    let visible = false;
+    let timer: number | undefined;
+    function pick<T>(items: readonly T[]): T {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+    function sample<T>(items: readonly T[], limit: number): T[] {
+      const pool = [...items];
+      const result: T[] = [];
+      while (result.length < limit && pool.length) {
+        result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      return result;
+    }
+    const apps = new Map<string, typeof loads>();
+    for (const load of loads) {
+      const app = load.node.dataset.path!.split('.')[0];
+      if (!app) continue;
+      if (!apps.has(app)) apps.set(app, []);
+      apps.get(app)!.push(load);
+    }
+    let previous: string | undefined;
+    function chooseCalls() {
+      const roll = Math.random();
+      const concurrent = roll >= 0.2 && apps.size >= 2;
+      const roundLoads = concurrent
+        ? sample([...apps.values()], roll < 0.6 ? 2 : 3).map((app) => pick(app))
+        : [
+            pick(
+              loads.filter(
+                (load) =>
+                  loads.length === 1 || load.node.dataset.path !== previous,
+              ),
+            ),
+          ];
+      previous = roundLoads[0].node.dataset.path;
+      const selected = concurrent
+        ? roundLoads
+            .filter((load) => load.actions.length)
+            .map((load) => pick(load.actions))
+        : sample(roundLoads[0].actions, 1 + Math.floor(Math.random() * 3));
+      return { roundLoads, selected };
+    }
+    let round = 0;
+    function draw() {
+      const notification = events.length > 0 && ++round % 4 === 0;
+      const { roundLoads, selected } = notification
+        ? { roundLoads: [], selected: [pick(events)] }
+        : chooseCalls();
+      svg.classList.toggle('notification', notification);
+      resultLabel.textContent = notification ? 'Event' : 'Result';
+      // System is resident. Ancestors traversed to reach a selected branch
+      // provide navigation only and do not expose their other members.
+      const expanded = new Set([
+        '',
+        ...roundLoads.map((load) => load.node.dataset.path!),
+      ]);
+      const visibleWords = stateWords.filter((word) => {
+        const visible = !notification && expanded.has(word.dataset.owner!);
+        word.classList.toggle('used', visible);
+        return visible;
+      });
+      const columns = visibleWords.length > 8 ? 2 : 1;
+      visibleWords.forEach((word, i) => {
+        const above = i % 2 === 0;
+        const index = Math.floor(i / 2);
+        const row = Math.floor(index / columns);
+        const x =
+          columns === 2
+            ? index % 2 === 0
+              ? -72
+              : 68
+            : [-25, 34, -45, 16][index % 4];
+        const y =
+          (above ? -70 : 78) + (above ? -1 : 1) * (row * 48 + (index % 2) * 9);
+        word.setAttribute('transform', `translate(${x} ${y})`);
+        const name = word.querySelector<SVGTextElement>('.state-name')!;
+        name.style.fontSize = [19, 16, 17, 15][i % 4] + 'px';
+        for (const text of word.querySelectorAll('text')) {
+          text.removeAttribute('textLength');
+          if (text.getComputedTextLength() > 124) {
+            text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+            text.setAttribute('textLength', '124');
+          }
+        }
+        const owner = byPath.get(word.dataset.owner!)!;
+        word.style.setProperty(
+          '--arrival',
+          hop + hop * Number(owner.dataset.depth) + 'ms',
+        );
+      });
+      callLabel.textContent = selected.length ? 'Call' : 'Load';
+      selected.sort(
+        (a, b) =>
+          a.querySelector('circle')!.cy.baseVal.value -
+          b.querySelector('circle')!.cy.baseVal.value,
+      );
+      const active = new Set(['']);
+      const maxDepth = Math.max(
+        ...roundLoads.map((load) => Number(load.node.dataset.depth)),
+        ...selected.map((g) => Number(g.dataset.depth)),
+      );
+      const arrival = (notification ? 0 : hop) + hop * maxDepth;
+      const returnAt = arrival + 150;
+      // Event captions appear at emission. Call captions appear at the endpoint.
+      const exitAt = Math.max(
+        returnAt + hop + 200,
+        notification ? 1200 : arrival + 550,
+      );
+      svg.style.setProperty('--hop', hop + 'ms');
+      svg.style.setProperty('--return-at', returnAt + 'ms');
+      svg.style.setProperty('--exit-at', exitAt + 'ms');
+      const spacing = compact.matches ? 56 : 48;
+      const ys = selected.map(
+        (g) => g.querySelector('circle')!.cy.baseVal.value,
+      );
+      for (let i = 1; i < ys.length; i++)
+        ys[i] = Math.max(ys[i], ys[i - 1] + spacing);
+      if (ys.length)
+        ys[ys.length - 1] = Math.min(
+          ys[ys.length - 1],
+          svg.viewBox.baseVal.y + svg.viewBox.baseVal.height - 30,
+        );
+      for (let i = ys.length - 2; i >= 0; i--)
+        ys[i] = Math.min(ys[i], ys[i + 1] - spacing);
+      slots.forEach((slot, i) => {
+        const leaf = selected[i];
+        slot.classList.toggle('used', Boolean(leaf));
+        if (!leaf) return;
+        const parts = leaf.dataset.path!.split('.');
+        slot.querySelector('.caption-member')!.textContent = parts.pop()!;
+        slot.querySelector('.caption-owner')!.textContent =
+          parts.join('.') || 'System';
+        const y = ys[i];
+        const right = Math.max(
+          ...margin.slice(
+            Math.max(0, Math.floor((y - 24) / bandHeight) - bandStart),
+            Math.ceil((y + 26) / bandHeight) - bandStart + 1,
+          ),
+        );
+        const scale = compact.matches ? 0.58 : 1;
+        const x = right * scale + 16;
+        const baseline = y - 7;
+        const available =
+          (svg.viewBox.baseVal.x + svg.viewBox.baseVal.width - x - 10) /
+          (1.12 * captionWidth);
+        for (const text of slot.querySelectorAll('text')) {
+          text.removeAttribute('textLength');
+          if (text.getComputedTextLength() > available) {
+            text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+            text.setAttribute('textLength', String(available));
+          }
+        }
+        const endpoint = leaf.querySelector('circle')!;
+        const dx = endpoint.cx.baseVal.value * scale - x + 5;
+        const dy = endpoint.cy.baseVal.value - baseline;
+        slot.setAttribute('transform', `translate(${x} ${baseline})`);
+        slot
+          .querySelector('.caption-guide')!
+          .setAttribute('d', `M ${dx} ${dy} Q -12 ${dy} -7 4`);
+        slot.style.setProperty(
+          '--arrival',
+          notification ? '0ms' : hop + hop * Number(leaf.dataset.depth) + 'ms',
+        );
+      });
+      for (const target of [
+        ...roundLoads.map((load) => load.node),
+        ...selected,
+      ]) {
+        let path = target.dataset.path!;
+        while (path) {
+          active.add(path);
+          path = path.split('.').slice(0, -1).join('.');
+        }
+      }
+      svg.classList.remove('round');
+      for (const g of groups) g.classList.remove('lit');
+      section.getBoundingClientRect();
+      svg.classList.add('round');
+      section
+        .querySelectorAll<SVGTextElement>('[data-label]')
+        .forEach((label) =>
+          label.classList.toggle('selected', active.has(label.dataset.label!)),
+        );
+      for (const path of active) {
+        const g = byPath.get(path)!;
+        const depth = Number(g.dataset.depth);
+        const delay = notification ? (maxDepth - depth) * hop : depth * hop;
+        g.style.setProperty('--delay', delay + 'ms');
+        g.classList.add('lit');
+      }
+      timer = window.setTimeout(draw, exitAt + fade);
+    }
+    function sync() {
+      window.clearTimeout(timer);
+      section.classList.toggle(
+        'suspended',
+        !running || !visible || document.hidden,
+      );
+      button.title = running ? 'Pause animation' : 'Play animation';
+      button.setAttribute('aria-label', button.title);
+      button.dataset.running = String(running);
+      if (!running || reduced.matches)
+        svg.classList.remove('waiting', 'unfolding');
+      if (!visible || document.hidden) svg.classList.remove('unfolding');
+      if (!loads.length || !running || !visible || document.hidden) return;
+      if (svg.classList.replace('waiting', 'unfolding')) return;
+      if (!svg.classList.contains('unfolding')) draw();
+    }
+    compact.addEventListener('change', () => {
+      fit();
+      sync();
+    });
+    button.hidden = loads.length === 0;
+    button.addEventListener('click', () => {
+      running = !running;
+      sync();
+    });
+    reduced.addEventListener('change', () => {
+      running = !reduced.matches;
+      sync();
+    });
+    document.addEventListener('visibilitychange', sync);
+    sync();
+    return (entry: IntersectionObserverEntry) => {
+      // Wait for the root on first entry. Ignore edge contact on exit.
+      const threshold = svg.classList.contains('waiting')
+        ? entranceRatio
+        : minimumVisibleRatio;
+      const next = entry.intersectionRatio >= threshold;
+      if (next === visible) return;
+      visible = next;
+      sync();
+    };
+  }
 </script>

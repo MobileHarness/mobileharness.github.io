@@ -320,3 +320,13 @@ Convert the drone, rover and arm in public/media/hero to animated WebP and compr
 ## Phone-sized robot animations
 
 Use the existing 520 CSS pixel phone breakpoint in DemoShowcase.astro to offer two WebP density candidates per robot in public/media/hero. Generate them from the original GIFs and lossless walker strip, keeping the same frame order, delays, transparency and sixteen equal walker cells. Let the browser choose one candidate before download. Preserve larger layouts, CSS paths and reduced-motion PNGs. Update README.md and verify file sizes, motion, responsive selection, requests and first-load bytes on local builds.
+
+## Deferred Capability Tree setup
+
+Keep the complete inline SVG and its initial section height in src/components/CapabilityTree.astro. At build time derive vertical travel limits and the right edge of each caption band from the same monotone trace endpoints used for rendering. Embed the compact geometry in the SVG. Retain viewport fitting and text measurements in the browser.
+
+Schedule one interaction setup at idle after the first paint opportunity, with a timer fallback. Direct navigation, the first visible part of the tree, focus or pointer input must be able to start setup immediately. Avoid triggering at the shared boundary of the hero and the tree. Index actions by parent in one pass. Preserve the 65% entrance threshold, one-time reveal, motion preferences, keyboard and pointer controls, resize and offscreen suspension. Update README.md and verify geometry against browser path bounds, delayed and immediate startup, interaction, static rendering, timings, checks and build. Keep this change local.
+
+During fitting, read section and field geometry before writing SVG transforms. Cache the relative center and viewport extents for drag limits and refresh them on resize. Keep zoom anchoring in client coordinates.
+
+Use the same minimum visible fraction for setup and offscreen suspension so a shared edge with the hero cannot keep later rounds running.
