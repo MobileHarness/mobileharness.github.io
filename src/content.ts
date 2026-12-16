@@ -1,23 +1,28 @@
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const asset = (name: string) => `${base}/media/${name}`;
-export interface Media {
+interface Example {
   id: string;
   title: string;
   description: string;
-  kind: 'image' | 'video';
 }
+export type Media = Example &
+  (
+    | { kind: 'image' }
+    | { kind: 'video'; duration: string; audio: 'With sound' | 'Silent' }
+  );
 const image = (id: string, title: string, description: string): Media => ({
   id,
   title,
   description,
   kind: 'image',
 });
-const video = (id: string, title: string, description: string): Media => ({
-  id,
-  title,
-  description,
-  kind: 'video',
-});
+const video = (
+  id: string,
+  title: string,
+  description: string,
+  duration: string,
+  audio: 'With sound' | 'Silent',
+): Media => ({ id, title, description, kind: 'video', duration, audio });
 export const categories = [
   {
     slug: 'voice',
@@ -25,12 +30,14 @@ export const categories = [
     subtitle: 'See, hear, and talk in real time.',
     description:
       'Press and hold the eyes to start a conversation. Watch captions appear as you speak and see how the Assistant responds with speech and expressions. Interruption support depends on the audio route and model.',
-    cover: 'start-listening-demo',
+    cover: { poster: 'start-listening-demo', gif: 'start-listening-demo' },
     media: [
       video(
         'start-listening-demo',
         'Start Listening',
         'Press and hold the companion’s eyes to enable listening.',
+        '0:16',
+        'Silent',
       ),
       image(
         'everyday-voice-interaction',
@@ -45,17 +52,35 @@ export const categories = [
     subtitle: 'Give your phone a physical body.',
     description:
       'Connect an iPhone to a supported NexArm robotic arm. See the mounted phone move during a conversation. Device commands require explicit authorization.',
-    cover: 'nexarm-motion-demo',
+    cover: { poster: 'nexarm-motion-demo', gif: 'nexarm-motion-demo' },
     media: [
+      video(
+        'arm-follow',
+        'Following Movement',
+        'Watch the mounted iPhone turn and tilt as the person filming moves around the desk.',
+        '0:45',
+        'With sound',
+      ),
+      video(
+        'arm-conversation',
+        'A Conversation With NexArm',
+        'From mounting the phone to talking with the Assistant, see how the arm moves as the conversation unfolds.',
+        '8:14',
+        'With sound',
+      ),
       video(
         'nexarm-motion-demo',
         'From Intent to Motion',
         'NexArm moves the mounted phone. Supported hardware and explicit device authorization are required.',
+        '0:11',
+        'Silent',
       ),
       video(
         'nexarm-control-demo',
         'NexArm Control',
         'A phone mounted on NexArm during an Assistant interaction.',
+        '0:07',
+        'Silent',
       ),
     ],
   },
@@ -64,9 +89,16 @@ export const categories = [
     title: 'Interactive Apps',
     subtitle: 'Control apps through conversation.',
     description:
-      'Ask the Assistant to take a photo, review it in the album, or browse the web. Keep the browser and Writer open side by side, then minimize both with a voice request.',
-    cover: 'interactive-apps',
+      'Ask the Assistant to take a photo, review it in the album, or browse the web. See how the Assistant handles a request to move and minimize four windows.',
+    cover: { poster: 'interactive-multiwindow', gif: 'interactive-apps' },
     media: [
+      video(
+        'window-control',
+        'Managing Four Windows',
+        'Follow the on-screen conversation as the Assistant rearranges windows, minimizes them and opens a news site.',
+        '4:13',
+        'Silent',
+      ),
       image(
         'interactive-multiwindow',
         'A Connected Workspace',
@@ -99,13 +131,29 @@ export const categories = [
     title: 'Coding & Creation',
     subtitle: 'Turn ideas into code, documents, and visuals.',
     description:
-      'Ask Writer to illustrate an article or turn a process into a flowchart. Reopen the workspace to refine the result. For code, Vim supports file searches, split windows and edits within the workspace.',
-    cover: 'writer-drawing-demo',
+      'Watch Writer build and revise two games, illustrate an article and turn a process into a flowchart. For code, Vim supports file searches, split windows and edits within the workspace.',
+    cover: { poster: 'writer-drawing-demo', gif: 'writer-drawing-demo' },
     media: [
+      video(
+        'geometry-ninja',
+        'Geometry Ninja',
+        'Watch Writer revise the game after a playtest, then follow a full round of slicing shapes through to the final score.',
+        '2:19',
+        'With sound',
+      ),
+      video(
+        'bubble-tap',
+        'Bubble Tap',
+        'A request for colorful bubbles sends Writer back to the code. See the revised game in the second playtest.',
+        '3:14',
+        'With sound',
+      ),
       video(
         'writer-drawing-demo',
         'Ideas Taking Shape',
-        'An existing recording of content developing in the Writer preview.',
+        'Watch an illustration take shape in the Writer preview.',
+        '0:20',
+        'Silent',
       ),
       image(
         'writer-illustrated-article',

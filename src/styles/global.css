@@ -298,6 +298,7 @@ figure {
   position: absolute;
   left: 1rem;
   bottom: 1rem;
+  font-variant-numeric: tabular-nums;
   color: var(--film-text);
   background: var(--film);
 }
@@ -472,15 +473,20 @@ dialog::backdrop {
   background: var(--scrim);
 }
 .dialog-top h2 {
-  font-size: 1.55rem;
+  font-size: clamp(1rem, 3vw, 1.4rem);
 }
 dialog video {
   width: 100%;
-  height: min(63dvh, 38rem);
+  height: min(78dvh, calc(92dvh - 8.5rem));
+  object-fit: contain;
   display: block;
   background: var(--film);
 }
-dialog .caption {
+#media-dialog .caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
   margin: 0;
   padding: 0.65rem 1rem;
 }

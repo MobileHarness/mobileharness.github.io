@@ -1,67 +1,60 @@
 ---
 import { asset, type Media } from '../content';
 interface Props {
+  slug: string;
   media: Media;
   cover?: string;
 }
-const { media, cover } = Astro.props;
+const { slug, media, cover } = Astro.props;
+const path = asset(`demos/${slug}/${media.id}`);
+const poster = path + '.webp';
+const recording = media.kind === 'video';
+const caption = recording ? `Video · ${media.audio}` : 'App screenshot';
 ---
 
 <article class="media-card">
-  {media.kind === 'video' ? (
-    <a
-      href={asset(media.id + '.mp4')}
-      class="media-open recording"
-      data-video={asset(`${media.id}.mp4`)}
-      data-title={media.title}
-      aria-label={`Play ${media.title}`}
-    >
-      <img
-        src={asset(`${media.id}.webp`)}
-        alt={media.description}
-        loading="lazy"
-        width="480"
-        height="640"
-      />
+  <a
+    class="media-open recording"
+    href={recording ? path + '.mp4' : poster}
+    data-video={recording ? caption : undefined}
+    data-image={recording ? undefined : true}
+    data-title={media.title}
+    aria-haspopup="dialog"
+    aria-label={
+      recording
+        ? `Play ${media.title}, ${media.duration}, ${media.audio}`
+        : `Enlarge ${media.title}`
+    }
+  >
+    <img src={poster} alt={media.description} loading="lazy" />
+    {recording && (
       <span class="play-label">
-        <span aria-hidden="true">▷</span> Play recording
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M2 1 13 7 2 13Z" />
+        </svg>
+        {media.duration}
       </span>
-    </a>
-  ) : (
-    <a
-      class="media-open recording"
-      href={asset(media.id + '.webp')}
-      data-image
-      data-title={media.title}
-      aria-haspopup="dialog"
-      aria-label={`Enlarge ${media.title}`}
-    >
-      <img
-        src={asset(media.id + '.webp')}
-        alt={media.description}
-        loading="lazy"
-        width="480"
-        height="1043"
-      />
-    </a>
-  )}
+    )}
+  </a>
   <div class="media-copy">
-    <span class="caption">
-      {media.kind === 'video' ? 'Recorded animation' : 'App screenshot'}
-    </span>
+    <span class="caption">{caption}</span>
     <h3>{media.title}</h3>
     <p>{media.description}</p>
     {cover && (
       <a
         class="text-link"
-        href={asset(cover + '.gif')}
+        href={asset(`demos/${slug}/${cover}.gif`)}
         data-image
         data-title={media.title}
         aria-haspopup="dialog"
       >
-        {media.kind === 'video'
-          ? 'View GIF excerpt'
-          : 'View app screenshots as a GIF'}
+        {recording ? 'View GIF excerpt' : 'View app screenshots as a GIF'}
       </a>
     )}
   </div>

@@ -300,3 +300,11 @@ In src/pages/index.astro order Writer examples by increasing complexity, ending 
 ## Editorial emphasis
 
 Italicize the shared SiteFooter.astro slogan. In src/pages/index.astro emphasize selected technical concepts and role names using semantic inline markup. Preserve the text and check line wrapping.
+
+## Feature recordings and media organization
+
+Group public/media by brand, hero, diagrams and demos/<feature slug>. Keep favicons at the root. Update BaseLayout, SiteHeader, DemoShowcase, FeedbackLoop and the index diagram lookup together. Move the incoming folder outside public to ignored local storage. Only publish optimized MP4 and WebP pairs, retaining the original files locally. Preserve the orientation and audio of two arm recordings, the workspace recording and two game recordings. Start Geometry Ninja at 07:20 and cover the private notification during the final round.
+
+In src/content.ts, give each feature its own cover independent of gallery order. Keep the GIF links on their matching examples. FeatureCarousel uses the existing stills and animations. The demo route, MediaCard and MediaDialog present the new examples first, distinguish audio from silent footage, show durations and load recordings on request. Keep direct links and image zoom. Adjust global.css for portrait playback. Document additions and replacements in README.md. Check media streams, page assets, responsive playback, formatting, types and the static build.
+
+Also hide the brief Bubble Tap notification. Hold only the top strip from immediately before each notification while the rest of the recording continues. End Geometry Ninja on the score, before Control Center appears.

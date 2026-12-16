@@ -198,3 +198,21 @@ All three site SVG files matched the application README assets byte for byte. Th
 ## Concise diagram descriptions
 
 Local Chrome rendered three summary paragraphs without the named examples or horizontal overflow at 320, 390 and 1440 CSS pixels.
+
+## Feature recordings and media organization — 2026-12-16
+
+The five source files totaled 2,007,318,571 bytes. Their MP4 exports totaled 87,329,024 bytes, a 95.6% reduction including the Ninja cut. The build contained no originals. All 37 relocated media files matched their previous contents byte for byte. All 44 distinct media paths in the rendered HTML resolved.
+
+| Example                    | Duration | Frame size | MP4 size (MB) | Sound  |
+| -------------------------- | -------- | ---------- | ------------- | ------ |
+| Following Movement         | 0:45     | 720 × 1280 | 10.98         | Yes    |
+| A Conversation With NexArm | 8:14     | 480 × 848  | 22.05         | Yes    |
+| Managing Four Windows      | 4:13     | 720 × 1566 | 24.74         | Silent |
+| Geometry Ninja             | 2:19     | 720 × 1566 | 15.59         | Yes    |
+| Bubble Tap                 | 3:14     | 720 × 1566 | 13.96         | Yes    |
+
+FFmpeg decoded all five exports without errors. Each file had H.264 High, square pixels, yuv420p, AAC-LC and the MP4 index before the media data. Audio and video durations differed by less than 0.02 seconds. The workspace recording measured −91 dB peak in both the source and export. The two camera clips used +23 dB (follow) and +2 dB (conversation) of gain. The games used −2 dB. Geometry Ninja spans 07:20.0 to 09:39.3 of the source and ends on the 140-point score. Checked the held notification areas in the Ninja and Bubble exports at 122–124.5 and 79.5–81.5 seconds respectively.
+
+Astro checks, Prettier and the production build passed. Chrome and Playwright WebKit at 390 × 844 and 1440 × 900 loaded all four galleries without requesting MP4s before selection. All nine recordings played, matched their displayed durations, sought near the end and released their sources on close. Each gallery opened its GIF in the image viewer. Chrome also decoded all four homepage posters and animated covers without fetching videos. At 320 × 568 a blocked video displayed the error and direct link, Escape restored focus, the next video played and screenshot zoom opened. A direct MP4 link worked with scripts disabled. These are desktop engine checks with responsive viewports. Physical devices and native app behavior were outside this run.
+
+Firefox playback remains unverified. The Playwright Firefox 162 build could not open its profile, and the 142 build stalled on startup after a graphics error. Neither reached a demo page.

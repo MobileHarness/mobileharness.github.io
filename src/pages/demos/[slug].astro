@@ -18,7 +18,7 @@ const { category } = Astro.props;
   title={`${category.title} Demos for iPhone — MobileHarness`}
   categoryName={category.title}
   preview={{
-    file: category.media[0].id + '.webp',
+    file: `demos/${category.slug}/${category.media[0].id}.webp`,
     alt: category.media[0].description,
   }}
   description={category.description}
@@ -36,21 +36,23 @@ const { category } = Astro.props;
     </section>
     <DiagramDialog />
     <section class="media-grid" aria-label={`${category.title} examples`}>
-      {category.media.map((media, index) => (
+      {category.media.map((media) => (
         <MediaCard
           media={media}
-          cover={index === 0 ? category.cover : undefined}
+          slug={category.slug}
+          cover={
+            media.id === category.cover.poster ? category.cover.gif : undefined
+          }
         />
       ))}
     </section>
     <aside class="evidence-note">
       <p class="small-heading">About These Examples</p>
       <p>
-        Original project screenshots and recorded animations. Captured interface
-        language and state are preserved. Animations are converted from existing
-        GIFs, without audio; they do not establish performance, reliability or
-        hardware safety. Model, native UI and physical-device acceptance are
-        documented separately.
+        These examples show individual sessions in the original interface
+        language. Each video indicates whether it has sound. See the validation
+        documentation for separate results on models, the native interface and
+        physical devices.
       </p>
       <a
         class="text-link"

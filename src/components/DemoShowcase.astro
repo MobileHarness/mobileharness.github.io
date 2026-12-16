@@ -24,9 +24,9 @@ const robots = {
             <picture>
               <source
                 media="(prefers-reduced-motion: no-preference)"
-                srcset={encodeURI(asset(file))}
+                srcset={encodeURI(asset('hero/' + file))}
               />
-              <img src={asset(name + '-still.png')} alt="" />
+              <img src={asset('hero/' + name + '-still.png')} alt="" />
             </picture>
           </div>
         ))}

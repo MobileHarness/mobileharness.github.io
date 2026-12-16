@@ -29,7 +29,7 @@ import { asset, base, categories } from '../content';
   </div>
   <div class="viewport">
     <div class="track">
-      {categories.map(({ slug, title, subtitle, media, cover }, index) => (
+      {categories.map(({ slug, title, subtitle, cover }, index) => (
         <div
           class="slide"
           role="group"
@@ -82,7 +82,7 @@ import { asset, base, categories } from '../content';
                 ['photography-camera', 'web-browsing'].map((id) => (
                   <div class="screen behind">
                     <img
-                      src={asset(id + '.webp')}
+                      src={asset(`demos/${slug}/${id}.webp`)}
                       alt=""
                       loading="lazy"
                       draggable="false"
@@ -91,13 +91,13 @@ import { asset, base, categories } from '../content';
                 ))}
               <div class="screen cover">
                 <img
-                  src={asset(media[0].id + '.webp')}
+                  src={asset(`demos/${slug}/${cover.poster}.webp`)}
                   alt=""
                   loading="lazy"
                   draggable="false"
                 />
                 <img
-                  data-gif={asset(cover + '.gif')}
+                  data-gif={asset(`demos/${slug}/${cover.gif}.gif`)}
                   alt=""
                   draggable="false"
                 />

@@ -39,13 +39,14 @@ const figures = [
     alt: 'Assistant delegates a goal and sends follow-up input to Writer through Gateway. Writer confirms acceptance and reports progress, questions and completion or failure while each Agent retains its own context and responsibilities.',
   },
 ];
-const sources = import.meta.glob<string>('../../public/media/*.svg', {
+const sources = import.meta.glob<string>('../../public/media/diagrams/*.svg', {
   query: '?raw',
   import: 'default',
 });
 const diagrams = await Promise.all(
   figures.map(async (figure) => {
-    const source = await sources[`../../public/media/${figure.file}`]();
+    const source =
+      await sources[`../../public/media/diagrams/${figure.file}`]();
     const digest = await crypto.subtle.digest(
       'SHA-256',
       new TextEncoder().encode(source),
@@ -53,7 +54,10 @@ const diagrams = await Promise.all(
     const version = Array.from(new Uint8Array(digest, 0, 6), (byte) =>
       byte.toString(16).padStart(2, '0'),
     ).join('');
-    return { ...figure, url: `${asset(figure.file)}?v=${version}` };
+    return {
+      ...figure,
+      url: `${asset('diagrams/' + figure.file)}?v=${version}`,
+    };
   }),
 );
 ---

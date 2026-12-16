@@ -7,12 +7,19 @@
   </div>
   <video controls playsinline preload="none"></video>
   <p class="caption">
-    Original project recording, converted from GIF. Silent playback.
+    <span role="status"></span>
+    <a class="text-link">Open video file</a>
   </p>
 </dialog>
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('#media-dialog')!;
   const player = dialog.querySelector('video')!;
+  const status = dialog.querySelector('[role="status"]')!;
+  const direct = dialog.querySelector('a')!;
+  player.addEventListener('error', () => {
+    if (player.hasAttribute('src'))
+      status.textContent = 'Could not load video.';
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let source: HTMLAnchorElement;
   let animation: Animation | undefined;
@@ -68,6 +75,8 @@
         source = link;
         dialog.querySelector('#dialog-title')!.textContent =
           link.dataset.title!;
+        status.textContent = link.dataset.video!;
+        direct.href = link.href;
         player.poster = link.querySelector('img')!.currentSrc;
         player.src = link.href;
         dialog.showModal();
