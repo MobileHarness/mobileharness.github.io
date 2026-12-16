@@ -216,3 +216,21 @@ FFmpeg decoded all five exports without errors. Each file had H.264 High, square
 Astro checks, Prettier and the production build passed. Chrome and Playwright WebKit at 390 × 844 and 1440 × 900 loaded all four galleries without requesting MP4s before selection. All nine recordings played, matched their displayed durations, sought near the end and released their sources on close. Each gallery opened its GIF in the image viewer. Chrome also decoded all four homepage posters and animated covers without fetching videos. At 320 × 568 a blocked video displayed the error and direct link, Escape restored focus, the next video played and screenshot zoom opened. A direct MP4 link worked with scripts disabled. These are desktop engine checks with responsive viewports. Physical devices and native app behavior were outside this run.
 
 Firefox playback remains unverified. The Playwright Firefox 162 build could not open its profile, and the 142 build stalled on startup after a graphics error. Neither reached a demo page.
+
+## Lightweight Features previews — 2026-12-16
+
+The four homepage animations totaled 906,781 bytes in MP4 versus 5,057,263 bytes in GIF, an 82.1% reduction in combined animation file size. This excludes posters, the unchanged hero and galleries. All four files contain a single H.264 stream with the MP4 index before the media. The built homepage references no gallery GIFs. Each demo page still links to its original GIF.
+
+Chrome at 1366 × 820 and Playwright WebKit at 390 × 844 requested no preview before reaching Features. Only the selected slide had a video source. All four silent inline loops played, pause and exit removed the source, rapid switching settled on the requested slide and reduced motion allowed manual playback. Chrome also passed simulated autoplay denial and retry, a missing preview with poster fallback, gallery navigation and GIF opening. Without JavaScript the page retained four posters and no video sources. These checks used desktop browsers with responsive viewports. Astro checks, formatting and the static build passed.
+
+## WebP hero robots — 2026-12-16
+
+The four motion assets dropped from 1,061,631 to 514,172 bytes (51.6%). WebP quality 85 preserved every alpha value and the original dimensions. The drone, arm and rover each retained sixteen frames, their frame delays, and infinite loops. The walker retained the full 4096 × 384 sprite strip. The CSS timing and motion paths were unchanged.
+
+Chrome at 390 × 844 and 1440 × 900 loaded the local production homepage without scrolling. The sum of encoded navigation and resource body sizes fell from 1,180,155 to 632,638 bytes (46.4%). Neither viewport requested GIFs. With CSS motion paused, successive desktop samples showed frame changes for all three animated WebPs. Chrome selected the four PNGs and stopped the walker under reduced motion. A macOS WKWebView at 390 × 844 decoded all four WebPs. These measurements cover local transfers and desktop browser engines, not real-device load times. Astro checks, Prettier and the static build passed.
+
+## Phone-sized robot animations — 2026-12-16
+
+The 2× mobile set totals 270,924 bytes and the 3× set totals 362,396 bytes, compared with 514,172 bytes for the larger layout. The exports retain transparency and the three animated WebPs preserve all sixteen frame delays and loop settings. Both walker strips contain sixteen equal cells.
+
+Local Chrome at 390 × 844 transferred 389,474 bytes at 2× and 480,946 bytes at 3× before scrolling, down from 632,638 bytes with the full-size set. Each cold load requested exactly four robot images. The 320 × 568 (1×) and 520 × 930 (2×) layouts selected the smaller set. At 521 × 930 (3×) and 1440 × 900 (1×), Chrome used the full-size set. Rotating from 390 × 844 to 844 × 390 and back switched sources in both directions. Reduced motion at 390 × 844 used the original PNGs and disabled the walking animation. No horizontal overflow appeared. These checks used simulated viewports and pixel densities, without a physical phone.

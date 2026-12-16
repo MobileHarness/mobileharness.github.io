@@ -40,8 +40,10 @@ const { category } = Astro.props;
         <MediaCard
           media={media}
           slug={category.slug}
-          cover={
-            media.id === category.cover.poster ? category.cover.gif : undefined
+          gif={
+            media.id === category.galleryGif.item
+              ? category.galleryGif.file
+              : undefined
           }
         />
       ))}

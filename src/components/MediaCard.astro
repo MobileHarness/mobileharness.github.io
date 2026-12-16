@@ -3,9 +3,9 @@ import { asset, type Media } from '../content';
 interface Props {
   slug: string;
   media: Media;
-  cover?: string;
+  gif?: string;
 }
-const { slug, media, cover } = Astro.props;
+const { slug, media, gif } = Astro.props;
 const path = asset(`demos/${slug}/${media.id}`);
 const poster = path + '.webp';
 const recording = media.kind === 'video';
@@ -46,10 +46,10 @@ const caption = recording ? `Video · ${media.audio}` : 'App screenshot';
     <span class="caption">{caption}</span>
     <h3>{media.title}</h3>
     <p>{media.description}</p>
-    {cover && (
+    {gif && (
       <a
         class="text-link"
-        href={asset(`demos/${slug}/${cover}.gif`)}
+        href={asset(`demos/${slug}/${gif}.gif`)}
         data-image
         data-title={media.title}
         aria-haspopup="dialog"

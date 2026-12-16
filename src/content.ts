@@ -30,7 +30,8 @@ export const categories = [
     subtitle: 'See, hear, and talk in real time.',
     description:
       'Press and hold the eyes to start a conversation. Watch captions appear as you speak and see how the Assistant responds with speech and expressions. Interruption support depends on the audio route and model.',
-    cover: { poster: 'start-listening-demo', gif: 'start-listening-demo' },
+    cover: 'start-listening-demo',
+    galleryGif: { item: 'start-listening-demo', file: 'start-listening-demo' },
     media: [
       video(
         'start-listening-demo',
@@ -52,7 +53,8 @@ export const categories = [
     subtitle: 'Give your phone a physical body.',
     description:
       'Connect an iPhone to a supported NexArm robotic arm. See the mounted phone move during a conversation. Device commands require explicit authorization.',
-    cover: { poster: 'nexarm-motion-demo', gif: 'nexarm-motion-demo' },
+    cover: 'arm-conversation',
+    galleryGif: { item: 'nexarm-motion-demo', file: 'nexarm-motion-demo' },
     media: [
       video(
         'arm-follow',
@@ -90,7 +92,8 @@ export const categories = [
     subtitle: 'Control apps through conversation.',
     description:
       'Ask the Assistant to take a photo, review it in the album, or browse the web. See how the Assistant handles a request to move and minimize four windows.',
-    cover: { poster: 'interactive-multiwindow', gif: 'interactive-apps' },
+    cover: 'window-control',
+    galleryGif: { item: 'interactive-multiwindow', file: 'interactive-apps' },
     media: [
       video(
         'window-control',
@@ -132,7 +135,8 @@ export const categories = [
     subtitle: 'Turn ideas into code, documents, and visuals.',
     description:
       'Watch Writer build and revise two games, illustrate an article and turn a process into a flowchart. For code, Vim supports file searches, split windows and edits within the workspace.',
-    cover: { poster: 'writer-drawing-demo', gif: 'writer-drawing-demo' },
+    cover: 'geometry-ninja',
+    galleryGif: { item: 'writer-drawing-demo', file: 'writer-drawing-demo' },
     media: [
       video(
         'geometry-ninja',

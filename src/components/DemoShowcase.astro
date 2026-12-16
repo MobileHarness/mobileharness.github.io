@@ -2,12 +2,8 @@
 import { asset, base } from '../content';
 
 const robots = {
-  flight: [['drone', 'Animated Drone Delivering Mobile AI.gif']],
-  ground: [
-    ['rover', 'Animated AI Rover Head Scan.gif'],
-    ['arm', 'Dancing Mobile AI Robot Arm.gif'],
-    ['walker', 'walker-steps.webp'],
-  ],
+  flight: ['drone'],
+  ground: ['rover', 'arm', 'walker'],
 };
 ---
 
@@ -19,17 +15,28 @@ const robots = {
   >
     {Object.entries(robots).map(([group, members]) => (
       <div class={group}>
-        {members.map(([name, file]) => (
-          <div class={name}>
-            <picture>
-              <source
-                media="(prefers-reduced-motion: no-preference)"
-                srcset={encodeURI(asset('hero/' + file))}
-              />
-              <img src={asset('hero/' + name + '-still.png')} alt="" />
-            </picture>
-          </div>
-        ))}
+        {members.map((name) => {
+          const animation = asset(
+            'hero/' + (name === 'walker' ? 'walker-steps' : name),
+          );
+          return (
+            <div class={name}>
+              <picture>
+                <source
+                  media="(max-width: 520px) and (prefers-reduced-motion: no-preference)"
+                  type="image/webp"
+                  srcset={`${animation}-mobile@2x.webp 2x, ${animation}-mobile@3x.webp 3x`}
+                />
+                <source
+                  media="(prefers-reduced-motion: no-preference)"
+                  type="image/webp"
+                  srcset={animation + '.webp'}
+                />
+                <img src={asset('hero/' + name + '-still.png')} alt="" />
+              </picture>
+            </div>
+          );
+        })}
       </div>
     ))}
   </a>

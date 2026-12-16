@@ -91,16 +91,18 @@ import { asset, base, categories } from '../content';
                 ))}
               <div class="screen cover">
                 <img
-                  src={asset(`demos/${slug}/${cover.poster}.webp`)}
+                  src={asset(`demos/${slug}/${cover}.webp`)}
                   alt=""
                   loading="lazy"
                   draggable="false"
                 />
-                <img
-                  data-gif={asset(`demos/${slug}/${cover.gif}.gif`)}
-                  alt=""
-                  draggable="false"
-                />
+                <video
+                  data-preview={asset(`demos/${slug}/${cover}-preview.mp4`)}
+                  muted
+                  playsinline
+                  loop
+                  preload="none"
+                ></video>
               </div>
             </div>
           </a>
@@ -141,25 +143,51 @@ import { asset, base, categories } from '../content';
   const [prev, next] =
     section.querySelectorAll<HTMLButtonElement>('.controls button');
   const toggle = section.querySelector<HTMLButtonElement>('.playback')!;
-  const covers = section.querySelectorAll<HTMLImageElement>('[data-gif]');
+  const covers = section.querySelectorAll<HTMLVideoElement>('[data-preview]');
   for (const image of section.querySelectorAll<HTMLImageElement>(
     '.screen img',
   )) {
-    async function reveal() {
-      const src = image.getAttribute('src');
-      if (!src) return;
-      try {
-        await image.decode();
-        if (image.getAttribute('src') === src) image.classList.add('decoded');
-      } catch {
-        if (image.getAttribute('src') === src) image.classList.add('failed');
-      }
+    function reveal() {
+      image.decode().then(
+        () => image.classList.add('decoded'),
+        () => image.classList.add('failed'),
+      );
     }
     image.addEventListener('load', reveal);
-    image.addEventListener('error', () => {
-      if (image.hasAttribute('src')) image.classList.add('failed');
+    image.addEventListener('error', () => image.classList.add('failed'));
+    if (image.complete) reveal();
+  }
+  function setPreview(video: HTMLVideoElement, active: boolean) {
+    if (active === video.hasAttribute('src')) return;
+    if (!active) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.classList.remove('decoded', 'failed');
+      return;
+    }
+    video.muted = true;
+    video.src = video.dataset.preview!;
+    video.play().then(
+      () => {
+        if (!video.paused) video.classList.add('decoded');
+      },
+      (error) => {
+        if (error.name === 'AbortError') return;
+        video.classList.add('failed');
+        if (error.name === 'NotAllowedError') {
+          playing = false;
+          sync();
+        }
+      },
+    );
+  }
+  for (const video of covers) {
+    video.addEventListener('error', () => {
+      if (!video.error) return;
+      video.classList.remove('decoded');
+      video.classList.add('failed');
     });
-    if (image.complete && image.hasAttribute('src')) reveal();
   }
   const panels = section.querySelectorAll<HTMLAnchorElement>('.panel');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -178,14 +206,9 @@ import { asset, base, categories } from '../content';
   );
   function sync() {
     const current = carousel.selectedScrollSnap();
-    covers.forEach((image, i) => {
+    covers.forEach((video, i) => {
       const selected = i === current;
-      const animate = selected && visible && playing && !document.hidden;
-      if (animate !== image.hasAttribute('src')) {
-        image.classList.remove('decoded', 'failed');
-        if (animate) image.src = image.dataset.gif!;
-        else image.removeAttribute('src');
-      }
+      setPreview(video, selected && visible && playing && !document.hidden);
       panels[i].tabIndex = selected ? 0 : -1;
       dots[i].setAttribute('aria-current', String(selected));
       carousel.slideNodes()[i].classList.toggle('selected', selected);
@@ -382,14 +405,14 @@ import { asset, base, categories } from '../content';
     border-radius: 15% / 7%;
     background: #111;
   }
-  .screen img {
+  .screen :is(img, video) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
   }
-  .screen img:not([src]),
+  .screen video:not(.decoded),
   .ready .screen img:not(.decoded) {
     opacity: 0;
   }
@@ -406,7 +429,7 @@ import { asset, base, categories } from '../content';
   }
   .ready
     .screen:has(img:first-child.failed):not(
-      :has(.decoded, [data-gif][src]:not(.failed))
+      :has(.decoded, video[src]:not(.failed))
     )::before {
     content: 'Preview unavailable';
     color: #c3d4eb;
@@ -480,7 +503,7 @@ import { asset, base, categories } from '../content';
         rotate: 1turn;
       }
     }
-    .screen img.decoded {
+    .screen .decoded {
       transition: opacity 320ms ease-out;
     }
     .panel,

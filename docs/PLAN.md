@@ -308,3 +308,15 @@ Group public/media by brand, hero, diagrams and demos/<feature slug>. Keep favic
 In src/content.ts, give each feature its own cover independent of gallery order. Keep the GIF links on their matching examples. FeatureCarousel uses the existing stills and animations. The demo route, MediaCard and MediaDialog present the new examples first, distinguish audio from silent footage, show durations and load recordings on request. Keep direct links and image zoom. Adjust global.css for portrait playback. Document additions and replacements in README.md. Check media streams, page assets, responsive playback, formatting, types and the static build.
 
 Also hide the brief Bubble Tap notification. Hold only the top strip from immediately before each notification while the rest of the recording continues. End Geometry Ninja on the score, before Control Center appears.
+
+## Lightweight Features previews
+
+Replace the four homepage GIF requests with short, silent H.264 loops in the existing public/media/demos feature folders. Use the listening, arm conversation, four-window and Geometry Ninja recordings. Keep the hero unchanged. In src/content.ts and the demo route separate homepage cover selection from gallery GIF links so existing examples still open their original GIFs. FeatureCarousel.astro shows WebP posters and only loads the visible, selected preview when playback is enabled. Stop and release previews on pause, slide change, section exit or tab hide. Keep manual playback with reduced motion, static rendering without scripts and stills on video failure. Document the asset convention in README.md. Measure transfer sizes, verify playback and fallbacks in responsive layouts and run the site checks and build before local preview.
+
+## WebP hero robots
+
+Convert the drone, rover and arm in public/media/hero to animated WebP and compress the existing walker sprite strip at its full resolution. Keep the source files under ignored media-originals. Update DemoShowcase.astro to reference the WebP exports while preserving CSS paths, frame cadence and the reduced-motion PNG sources. Leave the rest of the homepage unchanged. Update README.md and verify dimensions, transparency, loop timing, responsive loading, transfer sizes and the production build.
+
+## Phone-sized robot animations
+
+Use the existing 520 CSS pixel phone breakpoint in DemoShowcase.astro to offer two WebP density candidates per robot in public/media/hero. Generate them from the original GIFs and lossless walker strip, keeping the same frame order, delays, transparency and sixteen equal walker cells. Let the browser choose one candidate before download. Preserve larger layouts, CSS paths and reduced-motion PNGs. Update README.md and verify file sizes, motion, responsive selection, requests and first-load bytes on local builds.
