@@ -25,23 +25,10 @@ const dustLayers = [112, 62, 26].map((count, layer) =>
     };
   }),
 );
-const beat = 1.3;
-const orbit = { x: 106, y: 79, rx: 88, ry: 43, tilt: -12 };
-const tilt = (orbit.tilt * Math.PI) / 180;
-const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
-  const angle = ((-90 - i * 120) * Math.PI) / 180;
-  const x = orbit.rx * Math.cos(angle);
-  const y = orbit.ry * Math.sin(angle);
-  return {
-    name,
-    x: orbit.x + x * Math.cos(tilt) - y * Math.sin(tilt),
-    y: orbit.y + x * Math.sin(tilt) + y * Math.cos(tilt),
-    labelOffset: i === 0 ? -14 : 24,
-  };
-});
+const stages = ['Perception', 'Cognition', 'Action'];
 ---
 
-<div class="loop-field" style={`--cycle:${beat * stages.length}s`}>
+<div class="loop-field">
   <svg class="firmament" aria-hidden="true">
     <defs>
       <path
@@ -112,92 +99,42 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
       ))}
     </g>
   </svg>
-  <svg
-    class="feedback-loop"
-    viewBox="0 0 212 158"
-    role="img"
-    aria-labelledby="loop-title"
-  >
-    <title id="loop-title">Perception leads to Cognition, then Action, then back to Perception.</title>
-    <defs>
-      <radialGradient id="loop-glow">
-        <stop class="tint" stop-opacity=".46" />
-        <stop class="tint" offset="1" stop-opacity="0" />
-      </radialGradient>
-      <clipPath id="earth-limb">
-        <circle r="22" />
-      </clipPath>
-    </defs>
-    <g aria-hidden="true">
-      <ellipse
-        class="field-halo"
-        cx="104"
-        cy="80"
-        rx="124"
-        ry="91"
-        fill="url(#loop-glow)"
-      />
-      <g transform={`translate(${orbit.x} ${orbit.y}) rotate(${orbit.tilt})`}>
-        <g class="gravity-contours">
-          <ellipse rx="121" ry="56" />
-          <ellipse rx="130" ry="61" />
-          <ellipse rx="143" ry="68" />
-        </g>
-        <circle r="33" fill="url(#loop-glow)" />
-        <image
-          href={asset('hero/blue-marble-west.jpg')}
-          x="-22"
-          y="-22"
-          width="44"
-          height="44"
-          clip-path="url(#earth-limb)"
-        />
-        <circle class="atmosphere" r="22" />
-      </g>
-      <g
-        transform={`translate(${orbit.x} ${orbit.y}) rotate(${orbit.tilt}) scale(1 ${orbit.ry / orbit.rx})`}
-      >
-        <circle class="orbit-line" r={orbit.rx} />
-        <circle class="orbit-line inner" r={orbit.rx - 5} />
-        <g class="traveller">
-          {[5, 4, 3, 2, 1, 0].map((i) => (
-            <circle
-              cx={orbit.rx}
-              r={3.6 - i * 0.48}
-              opacity={1 - i * 0.14}
-              transform={`rotate(${i * 2.8})`}
-            />
-          ))}
-        </g>
-      </g>
-    </g>
-    {stages.map((stage, i) => (
-      <g
-        class={stage.name.toLowerCase()}
-        transform={`translate(${stage.x} ${stage.y})`}
-        style={`--phase:${(i - stages.length) * beat}s`}
-      >
-        <circle class="marker" r="3.3" />
-        {i === 0 && <circle class="response" r="6" />}
-        {i === 1 && (
-          <path
-            class="response"
-            d="M-8 -3 V-7 H-4 M4 -7 H8 V-3 M8 3 V7 H4 M-4 7 H-8 V3"
-          />
-        )}
-        {i === 2 && (
-          <path
-            class="response"
-            d="M6 0 H11 M3 5 l2.5 4.3 M-3 5 l-2.5 4.3 M-6 0 H-11 M-3 -5 l-2.5 -4.3 M3 -5 l2.5 -4.3"
-          />
-        )}
-        <g transform={`translate(0 ${stage.labelOffset})`}>
-          <text>{stage.name}</text>
-        </g>
-      </g>
-    ))}
-  </svg>
 </div>
+<div
+  class="orbit-stage"
+  role="img"
+  aria-label="Perception, Cognition and Action orbit Earth in a continuous cycle."
+>
+  <div class="feedback-loop" aria-hidden="true">
+    <img src={asset('hero/orbit-still.webp')} alt="" />
+    <div class="orbit-camera">
+      <canvas data-atlas={asset('hero/orbit-atlas.webp')}></canvas>
+      {stages.map((name) => (
+        <span class="moon-name">{name}</span>
+      ))}
+    </div>
+  </div>
+</div>
+<script is:inline>
+  if (
+    !location.hash &&
+    !scrollY &&
+    !document.hidden &&
+    performance.getEntriesByType('navigation')[0]?.type !== 'back_forward' &&
+    matchMedia('(prefers-reduced-motion: no-preference)').matches
+  ) {
+    const stage = document.querySelector('.orbit-stage');
+    stage.classList.add('opening');
+    setTimeout(() => {
+      if (!stage.classList.contains('rendered'))
+        stage.classList.remove('opening');
+    }, 1100);
+  }
+</script>
+<script>
+  import { mountOrbit } from './planet';
+  mountOrbit(document.querySelector<HTMLElement>('.orbit-stage')!);
+</script>
 <style>
   .loop-field {
     --violet: light-dark(#7751e9, #b69aff);
@@ -264,32 +201,89 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     top: 35%;
     left: 65%;
   }
-  .gravity-contours {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 0.5;
-    opacity: 0.19;
-  }
-  .gravity-contours ellipse:nth-child(2) {
-    opacity: 0.65;
-  }
-  .gravity-contours ellipse:last-child {
-    opacity: 0.34;
-  }
-  .atmosphere {
-    fill: none;
-    stroke: var(--gravity-rim);
-    stroke-width: 0.65;
-    opacity: 0.65;
+  .orbit-stage {
+    pointer-events: none;
+    position: absolute;
+    inset: calc(-1 * var(--header-height)) 0 0;
   }
   .feedback-loop {
     position: absolute;
     left: calc(var(--page-gutter) + min(43%, 32rem));
-    /* Clear the navigation links as the desktop columns narrow. */
     top: clamp(2.25rem, 15rem - 20vw, 3.5rem);
     width: min(22%, 17.5rem);
-    height: auto;
-    overflow: visible;
+    aspect-ratio: 212 / 158;
+  }
+  canvas,
+  .orbit-camera,
+  .feedback-loop img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .orbit-stage:not(.rendered) canvas {
+    opacity: 0;
+  }
+
+  .rendered img {
+    display: none;
+  }
+  .opening {
+    z-index: 2;
+  }
+  /* Keep the sky visible while the camera approaches the foreground. */
+  :global(body:has(.orbit-stage.opening:not(.revealing)) .site-header),
+  .opening:not(.revealing) ~ :global(.hero-viewport) {
+    visibility: hidden;
+  }
+  .opening.revealing ~ :global(.hero-viewport) {
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent,
+        black var(--edge),
+        black calc(100% - var(--edge)),
+        transparent
+      ),
+      linear-gradient(to top, transparent, black var(--edge));
+    mask-composite: intersect;
+  }
+  .opening .orbit-camera {
+    position: fixed;
+    height: 100dvh;
+  }
+  .moon-name {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: var(--text);
+    font: 600 clamp(0.82rem, 1.17vw, 1.05rem)/1.2 var(--body);
+    text-shadow:
+      0 0 4px var(--bg),
+      0 0 9px var(--bg);
+    letter-spacing: -0.02em;
+    transform: translate(-50%, 120%);
+  }
+  .opening:not(.rendered) .feedback-loop {
+    visibility: hidden;
+  }
+  .rendered .moon-name {
+    top: 0;
+    left: 0;
+  }
+  .orbit-stage:not(.rendered) .moon-name:first-of-type {
+    top: 74%;
+    transform: translateX(-50%);
+  }
+  .orbit-stage:not(.rendered) .moon-name:nth-of-type(2) {
+    left: 18%;
+    top: 44%;
+    transform: translate(-50%, -100%);
+  }
+  .orbit-stage:not(.rendered) .moon-name:nth-of-type(3) {
+    left: 80%;
+    top: 25%;
+    transform: translate(-50%, -100%);
   }
   .ambient {
     mask-image: linear-gradient(105deg, #0003, #0001 32%, #000b 51%, black 69%);
@@ -324,22 +318,27 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     .dust:first-of-type {
       display: none;
     }
+    .moon-name {
+      font-size: clamp(11px, 3vw, 14px);
+    }
     .feedback-loop {
       left: auto;
       right: var(--page-gutter);
       top: calc(var(--header-height) + var(--flight-height) * 0.41);
-      transform: translateY(-50%);
+      margin-top: calc(
+        -0.5 * min(44vw, var(--flight-height) * 1.55) * 158 / 212
+      );
       width: min(44%, var(--flight-height) * 1.55);
     }
   }
   @media (max-width: 760px) and (max-height: 700px) {
     .feedback-loop {
+      margin-top: calc(
+        -0.5 * min(44vw, var(--flight-height) * 1.4) * 158 / 212
+      );
       width: min(44%, var(--flight-height) * 1.4);
       top: calc(var(--header-height) + var(--flight-height) * 0.46);
     }
-  }
-  .field-halo {
-    opacity: 0.24;
   }
   .wave {
     fill: none;
@@ -354,47 +353,6 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
     --line-opacity: 1;
     stroke-dasharray: 0.06 0.94;
     filter: drop-shadow(0 0 3px var(--aqua));
-  }
-  .orbit-line {
-    fill: none;
-    stroke: var(--accent);
-    opacity: 0.29;
-    stroke-width: 0.85;
-    stroke-dasharray: 47 9 2 6;
-  }
-  .orbit-line.inner {
-    stroke-dasharray: 1 7;
-  }
-  .perception {
-    --stage: var(--accent);
-  }
-  .cognition {
-    --stage: var(--loop-cognition);
-  }
-  .action {
-    --stage: var(--loop-action);
-  }
-  .tint {
-    stop-color: var(--accent);
-  }
-  .marker {
-    stroke: var(--stage);
-    fill: var(--bg);
-    stroke-width: 1.6;
-  }
-  .response {
-    stroke: var(--stage);
-    fill: none;
-    stroke-width: 1.4;
-    opacity: 0;
-  }
-  .traveller {
-    display: none;
-  }
-  text {
-    fill: var(--text);
-    text-anchor: middle;
-    font: 550 16px var(--body);
   }
   @media (prefers-reduced-motion: no-preference) {
     .dust {
@@ -446,17 +404,6 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
         transform: translate(6%, -4%);
       }
     }
-    .gravity-contours {
-      animation: gravity-swell 9s ease-in-out infinite alternate;
-    }
-    @keyframes gravity-swell {
-      from {
-        transform: scale(0.95, 0.9);
-      }
-      to {
-        transform: scale(1.08, 1.12);
-      }
-    }
     .wave {
       animation: ribbon-current 6s linear infinite;
     }
@@ -497,105 +444,6 @@ const stages = ['Perception', 'Cognition', 'Action'].map((name, i) => {
       }
       87.5% {
         d: var(--pose-7);
-      }
-    }
-    .field-halo {
-      animation: breathe var(--cycle) ease-in-out infinite;
-    }
-    @keyframes breathe {
-      50% {
-        opacity: 0.48;
-      }
-    }
-    .traveller {
-      display: inline;
-      animation:
-        feedback-orbit-travel var(--cycle) linear infinite,
-        signal-color var(--cycle) linear infinite;
-    }
-    text,
-    .response {
-      animation: label-hit var(--cycle) ease-out var(--phase) infinite;
-    }
-    .perception .response {
-      animation-name: radar;
-    }
-    .cognition .response {
-      animation-name: focus-lock;
-    }
-    .action .response {
-      animation-name: burst;
-    }
-    @keyframes feedback-orbit-travel {
-      from {
-        transform: rotate(-90deg);
-      }
-      to {
-        transform: rotate(-450deg);
-      }
-    }
-    @keyframes signal-color {
-      0%,
-      100% {
-        fill: var(--accent);
-      }
-      33.333% {
-        fill: var(--loop-cognition);
-      }
-      66.667% {
-        fill: var(--loop-action);
-      }
-    }
-    @keyframes label-hit {
-      0%,
-      5% {
-        transform: scale(1.16);
-        fill: var(--stage);
-      }
-      18%,
-      95% {
-        transform: scale(1);
-        fill: var(--text);
-      }
-      100% {
-        transform: scale(1.16);
-        fill: var(--stage);
-      }
-    }
-    @keyframes radar {
-      0% {
-        opacity: 1;
-        transform: scale(0.65);
-      }
-      20%,
-      100% {
-        opacity: 0;
-        transform: scale(2.4);
-      }
-    }
-    @keyframes focus-lock {
-      0% {
-        opacity: 0.9;
-        transform: rotate(-45deg) scale(1.5);
-      }
-      8% {
-        opacity: 1;
-        transform: rotate(0) scale(0.85);
-      }
-      19%,
-      100% {
-        opacity: 0;
-      }
-    }
-    @keyframes burst {
-      0% {
-        opacity: 1;
-        transform: scale(0.55);
-      }
-      14%,
-      100% {
-        opacity: 0;
-        transform: scale(1.6);
       }
     }
   }

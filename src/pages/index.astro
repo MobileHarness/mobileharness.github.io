@@ -70,31 +70,35 @@ const diagrams = await Promise.all(
   <main id="main">
     <section class="hero container">
       <FeedbackLoop />
-      <div class="hero-copy">
-        <div class="hero-heading">
-          <h1>
-            <span>Embodied Agents</span>
-            <span>on Your Phone.</span>
-          </h1>
-        </div>
-        <div class="hero-overview">
-          <p class="hero-subtitle">
-            Your phone already sees, hears, speaks, and connects. MobileHarness
-            perceives these inputs and issues Actions to operate software on
-            your phone, control peripherals, and even drive a robotic body of
-            any shape.
-          </p>
-          <div class="hero-actions">
-            <a class="primary" href="#demos">
-              <Icon name="play" /> Explore features
-            </a>
-            <a class="primary cite" href="#citation">
-              <Icon name="quote" /> Cite this project
-            </a>
+      <div class="hero-viewport">
+        <div class="hero-foreground">
+          <div class="hero-copy">
+            <div class="hero-heading">
+              <h1>
+                <span>Embodied Agents</span>
+                <span>on Your Phone.</span>
+              </h1>
+            </div>
+            <div class="hero-overview">
+              <p class="hero-subtitle">
+                Your phone already sees, hears, speaks, and connects.
+                MobileHarness perceives these inputs and issues Actions to
+                operate software on your phone, control peripherals, and even
+                drive a robotic body of any shape.
+              </p>
+              <div class="hero-actions">
+                <a class="primary" href="#demos">
+                  <Icon name="play" /> Explore features
+                </a>
+                <a class="primary cite" href="#citation">
+                  <Icon name="quote" /> Cite this project
+                </a>
+              </div>
+            </div>
           </div>
+          <DemoShowcase />
         </div>
       </div>
-      <DemoShowcase />
     </section>
     <CapabilityTree />
     <FeatureCarousel />

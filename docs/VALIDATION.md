@@ -254,3 +254,35 @@ Both engines passed manual pause, reduced motion with manual start, section exit
 The 92,071,982-byte source ends with Control Center. The first visible transition occurs near 49.21 seconds. The 6,738,705-byte export ends at 49.167 seconds with the camera window closed and the final reply visible. Its H.264 High video is 720 × 1566 at 30 fps with square pixels and yuv420p. The AAC-LC track preserves the chime and shutter sound. The conversation appears in captions. The 480 × 1044 poster and 11-second silent 360 × 782 loop start at 4.75 seconds. The 240 × 522 fallback has 88 frames at 125 ms per frame. Both MP4s decode cleanly with the index before the media data. The build excludes the original recording.
 
 Local Chrome and Playwright WebKit at 390 × 844 and 1440 × 900 played the preview without fetching the full recording or fallback. With autoplay denied at phone width, both showed the animated WebP and released it on pause. Following the cover opened the three-item gallery with the new share image and the existing Start Listening GIF link. Opening the first card played the 49-second video, seeking to the last 80 ms worked and closing released the source. The LAN server returned HTTP 206 for a range request. Astro checks, formatting and the static build passed. These checks used desktop engines, without physical phones.
+
+## Articulated hero robots — 2026-12-17
+
+Sampled the walk every millisecond over 9.12 seconds. All 16 alternating contacts completed with at least one foot planted at every sample. The center traveled at 44.78 model units per second throughout the turn, and planted soles moved less than 0.000001 model units between samples. Inspection found an abrupt foot pitch reversal at the top of the swing. The corrected angle passes continuously through zero. Inspected rendered poses for all four models.
+
+Local Chrome and Playwright WebKit checked 17 viewport sizes from 320 × 568 to 1920 × 1080, including portrait tablets, landscape phones and both sides of the 760-pixel breakpoint. The robots cleared the copy and rover lane with no horizontal overflow. Checked light and dark layouts, the Robotics link, live reduced-motion changes, offscreen suspension, simulated tab hiding, resumption and stills with scripts or WebGL disabled. Chrome also recovered from simulated graphics context loss.
+
+At 390 × 844, Chrome reported 59,985 encoded bytes for the four WebP stills and the showcase script together. This excludes shared styles and other page assets. These are desktop browser tests with responsive viewports. Phone hardware, battery use and sustained mobile rendering speed remain unmeasured.
+
+## Base-driven arm heading — 2026-12-17
+
+At 7,601 samples over one 7.6-second cycle, the phone's projected horizontal normal matched the bottom swivel's reach direction within 0.000001 degrees. The screen swept from approximately −32° to +74° relative to the viewer and returned to its initial pose. These are illustrative model angles. Reviewed 16 rendered poses and regenerated the still from the opening pose. The local build and Astro checks passed. Chrome and WebKit repeated the 17 responsive layouts and motion fallback checks successfully.
+
+## Planet and three orbiting moons — 2026-12-17
+
+Local Chrome and Playwright WebKit exercised the opening and resting scene. At 390 × 844 the rendered Earth radius decreased from 82.68 to 17.65 CSS pixels. At 11 viewport sizes from 320 × 568 to 1920 × 1080 the settled canvas fit the orbit frame and retained the original Earth diameter. Checked the 760 and 761 pixel breakpoints, landscape phones and document width.
+
+Reviewed timed frames showing Perception, Cognition and Action crossing in front of Earth and passing behind it. Initial portrait framing cropped the orbit and revealed the title too early. The adjusted camera rolls the orbit into portrait framing and moves up before the sky fades. WebKit showed colored pixels along bright edges. Clamping the color before alpha compositing removed those pixels in repeat captures.
+
+Both engines checked input to skip the opening, direct fragment entry, offscreen suspension and return, live reduced-motion changes, disabled scripts, unavailable WebGL and a failed texture request. Static views retained three labels. The texture atlas and static WebP together occupy 167,050 bytes. Checks used desktop engines with responsive viewports. Neither physical phone performance nor mobile battery usage was measured.
+
+## Continuous homepage sky — 2026-12-17
+
+Compared the opening, mid-pullback and settled frames in Chrome and Playwright WebKit at 1280 × 760 and 390 × 844 in both light and dark themes. Paused the existing background animations for frame comparison. The same sky element retained its dimensions and the same animation objects throughout the pullback (35 on desktop and 34 on phones). The moon label retained the theme text color. Header, copy and robot opacity advanced from zero through intermediate values to one. These checks used responsive browser viewports.
+
+## Foreground camera entrance — 2026-12-17
+
+Compared the resting view before and after grouping the foreground at 11 Chrome viewport sizes from 320 × 568 to 1920 × 1080 with motion reduced. The header, orbit frame, heading, copy, buttons, robot markers and following section retained their original bounds.
+
+In local Chrome and Playwright WebKit, sampled six frames in each theme at 390 × 844 and 1280 × 760. Heading, actions, robots and header shared a magnification of 1.354 at 1.35 seconds, 1.130 at 1.60 seconds and 1.039 at 1.85 seconds before settling at 1. Foreground opacity rose from 0.22 to 0.94 across those samples. The same background animations persisted without horizontal overflow. Reviewed early frames and adjusted the approach and edge fade to shorten the time spent with clipped text.
+
+Both engines resized from phone to desktop during the entrance. Skipping or enabling reduced motion restored the normal canvas size, cleared transforms and masks and left the theme control usable. Repeated the 17 robot layouts, Robotics navigation, offscreen pause, motion preference and script and graphics fallback checks. Chrome also recovered from simulated robot context loss. Tests used responsive desktop browsers without a physical phone.

@@ -13,7 +13,6 @@
   --cite-icon: color-mix(in srgb, var(--signal-beam) 38%, var(--film));
   --loop-cognition: #08776a;
   --loop-action: #a64a12;
-  --gravity-rim: #d5fbff;
   --gravity-mist: #8cbce340;
   --gravity-afterglow: #8bcfc532;
   --on-accent: #fff;
@@ -50,7 +49,6 @@
   --cite-icon: var(--signal-beam);
   --loop-cognition: #64e3c6;
   --loop-action: #ffad72;
-  --gravity-rim: #d9fffb;
   --gravity-mist: #29619b49;
   --gravity-afterglow: #18545345;
   --on-accent: #111c33;
@@ -202,9 +200,20 @@ figure {
 }
 .hero {
   margin-inline: 0;
-  padding-inline: var(--page-gutter);
   position: relative;
   isolation: isolate;
+}
+.hero,
+.hero-viewport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hero-viewport {
+  overflow: clip;
+}
+.hero-foreground {
+  position: relative;
+  padding-inline: var(--page-gutter);
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   gap: var(--gap);
@@ -504,15 +513,6 @@ dialog video {
   .hero-overview {
     animation-delay: 60ms;
   }
-  .robot-stage :is(.rover, .arm, .drone) picture img {
-    animation: arrive 480ms var(--ease-out) backwards;
-  }
-  .robot-stage .rover img {
-    animation-delay: 60ms;
-  }
-  .robot-stage .arm img {
-    animation-delay: 180ms;
-  }
   .design-row figure:not(.awaiting-diagram) {
     transition: opacity 420ms ease-out;
   }
@@ -628,7 +628,7 @@ dialog video {
     max-width: calc(100% - 5vw);
   }
 }
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 761px) {
   .hero {
     --lane-height: clamp(5.5rem, min(8.8vw, 16svh), 8rem);
   }
@@ -684,14 +684,16 @@ main:has(> .hero) + footer {
   }
 }
 @media (max-width: 760px) {
-  .hero,
+  .hero-foreground,
   .design-row,
   .citation-section {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero {
-    --hero-padding: 0.5rem;
     --flight-height: clamp(5rem, 13svh, 9rem);
+  }
+  .hero-foreground {
+    --hero-padding: 0.5rem;
     padding-top: calc(var(--flight-height) + clamp(0.75rem, 2.5svh, 1.5rem));
     gap: 1.25rem;
   }
@@ -705,7 +707,7 @@ main:has(> .hero) + footer {
   }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .hero {
+  .hero-foreground {
     grid-template-rows: auto 1fr;
     gap: 1rem;
   }
@@ -731,7 +733,7 @@ main:has(> .hero) + footer {
   :root {
     --header-padding: 0.75rem;
   }
-  .hero {
+  .hero-foreground {
     gap: 0.75rem;
   }
   .hero-heading h1 {

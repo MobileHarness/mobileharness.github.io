@@ -338,3 +338,27 @@ In src/components/FeatureCarousel.astro, allow native muted inline autoplay only
 ## Hello recording for Multimodal Interaction
 
 Keep the original hello.MP4 in ignored media-originals. Cut just before the Control Center transition at 49.17 seconds. In public/media/demos/voice export a full H.264/AAC recording, a WebP poster, a silent MP4 loop and its animated WebP fallback. Retire the two superseded homepage preview files while retaining the Start Listening recording, still and GIF. In src/content.ts select hello as the voice cover and first gallery example, describing the captioned interaction and recorded sound effects. Keep the existing carousel, gallery, sharing and player interfaces. Update README.md and validate the cut, media formats, poster, preview fallback and gallery playback on the local build.
+
+## Articulated hero robots
+
+Replace the rotating walker strip and shape-changing loops with original articulated 3D models in src/components/robot-models.ts. Keep the white humanoid, quadcopter, wheeled rover, industrial arm and phone displays. Walk continuously on a ground plane with alternating planted feet, knee flexion, counter-swinging arms and upright turns. Couple the wheels to travel, the drone bank and mounted phone to flight, and the arm joints and phone cradle to a fixed base.
+
+Use a shared transparent WebGL 2 canvas and instanced rounded parts in src/components/robot-renderer.ts. DemoShowcase.astro owns responsive placement, animation time, visibility and motion preferences. Keep one Robotics link and the existing hero copy and flight and rover lanes. Replace obsolete animations in public/media/hero with matching static renders for reduced motion, missing scripts and unavailable graphics. Update hero-specific styles in src/styles/global.css and the site README. Verify full cycles, foot contact, clearance, graphics fallback, transfers and the build locally.
+
+## Base-driven arm heading
+
+In src/components/robot-models.ts use the bottom swivel as the only horizontal axis. Align the phone with the arm's reach and use a rigid end bracket. Preserve shoulder, elbow and wrist movement within the vertical plane. Refresh public/media/hero/arm-still.webp and the site README. Check the phone normal against the base motor for a full sweep and review the projected silhouette and responsive layout.
+
+## Planet and three orbiting moons
+
+Replace the fixed diagram in src/components/FeedbackLoop.astro with a rotating Earth and three textured moons. Keep the sky, the existing orbit footprint and final planet diameter across breakpoints. In src/components/planet.ts project the same inclined orbit for the moons, path and focus label. Draw the far side behind Earth and the near side in front. The nearest moon identifies Perception, Cognition or Action. Use local NASA surface, cloud, light and lunar textures and a static WebP fallback in public/media/hero. Retain the names for assistive technology and static viewing. Remove superseded styles and media.
+
+Start a top-of-page load with a close camera, then recede into the normal homepage. Skip the entrance on deep links, reduced motion or interaction, and suspend rendering offscreen and in hidden tabs. Restore the static illustration if graphics or textures fail. Document sources and behavior in README.md. Validate motion, occlusion, the initial and resting layouts, reduced motion and the static build locally.
+
+## Continuous homepage sky
+
+Keep the existing FeedbackLoop.astro gradient, stars, meteors and ribbons visible throughout the entrance in both themes. Remove the separate loading backdrop and the procedural sky in src/components/planet.glsl. Render the orbit on transparency from the first frame. In src/components/planet.ts use camera progress to reveal the header, copy and robot layers, leaving the original background animations uninterrupted. Keep the input, fallback and reduced-motion paths. Update README.md and compare the opening and resting sky on desktop and phone layouts in docs/VALIDATION.md.
+
+## Foreground camera entrance
+
+In src/pages/index.astro group the hero copy, actions and DemoShowcase in one foreground plane. Keep the sky and orbital canvas independent. In src/styles/global.css preserve the responsive grid and clip the approaching foreground to the hero. In src/components/planet.ts use the orbit clock and projected planet position to bring that plane and the header into view from near the camera. Fade them in during the pullback and clear projection on completion, input, motion preference change or failure. FeedbackLoop.astro owns pre-render visibility. In DemoShowcase.astro measure robot positions independently of the camera magnification. Keep the resting layout and continuous robot motions intact. Update README.md and check the transition, layout, input and fallbacks in both desktop and phone viewports for docs/VALIDATION.md.

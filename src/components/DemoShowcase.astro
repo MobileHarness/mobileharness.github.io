@@ -1,10 +1,5 @@
 ---
 import { asset, base } from '../content';
-
-const robots = {
-  flight: ['drone'],
-  ground: ['rover', 'arm', 'walker'],
-};
 ---
 
 <div class="lead-figure">
@@ -13,270 +8,283 @@ const robots = {
     href={`${base}/demos/robotics/`}
     aria-label="Explore robotics demos"
   >
-    {Object.entries(robots).map(([group, members]) => (
-      <div class={group}>
-        {members.map((name) => {
-          const animation = asset(
-            'hero/' + (name === 'walker' ? 'walker-steps' : name),
-          );
-          return (
-            <div class={name}>
-              <picture>
-                <source
-                  media="(max-width: 520px) and (prefers-reduced-motion: no-preference)"
-                  type="image/webp"
-                  srcset={`${animation}-mobile@2x.webp 2x, ${animation}-mobile@3x.webp 3x`}
-                />
-                <source
-                  media="(prefers-reduced-motion: no-preference)"
-                  type="image/webp"
-                  srcset={animation + '.webp'}
-                />
-                <img src={asset('hero/' + name + '-still.png')} alt="" />
-              </picture>
-            </div>
-          );
-        })}
+    <div class="flight">
+      <img class="drone" src={asset('hero/drone-still.webp')} alt="" />
+    </div>
+    <div class="ground">
+      <img class="walker" src={asset('hero/walker-still.webp')} alt="" />
+      <img class="arm" src={asset('hero/arm-still.webp')} alt="" />
+      <div class="lane">
+        <img class="rover" src={asset('hero/rover-still.webp')} alt="" />
       </div>
-    ))}
+    </div>
   </a>
 </div>
+<canvas class="robots" aria-hidden="true"></canvas>
+
+<script>
+  import {
+    renderer,
+    pitch,
+    yaw,
+    type Pose,
+    type Studio,
+  } from './robot-renderer';
+  import { arm, drone, rover, walker } from './robot-models';
+
+  const { sin, cos } = Math;
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.robots')!;
+  const viewport = canvas.closest<HTMLElement>('.hero-viewport')!;
+  const stage = document.querySelector<HTMLElement>('.robot-stage')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const car = stage.querySelector<HTMLImageElement>('.rover')!;
+  let needsLayout = true;
+  let studio: Studio | undefined;
+  let visible = false;
+  let frame = 0;
+  let elapsed = 0;
+  let laneProgress = 0;
+  let last = 0;
+
+  // All four views share one depth buffer. Measure the layout only on resize.
+  function layout() {
+    // The camera scales the foreground, including both the canvas and its
+    // layout markers. Keep the rendering units in resting CSS pixels.
+    const viewportRect = viewport.getBoundingClientRect();
+    const bounds = canvas.getBoundingClientRect();
+    const zoom = bounds.width / viewportRect.width;
+    function slot(name: string, units: number) {
+      const rect = stage.querySelector(name)!.getBoundingClientRect();
+      const scale = rect.width / (units * zoom);
+      return (x: number, y: number, tilt: number): Pose => {
+        const left = (rect.left - bounds.left) / zoom + x * scale;
+        const bottom = (bounds.bottom - rect.bottom) / zoom + y * scale;
+        return pitch(
+          [scale, 0, 0, left, 0, scale, 0, bottom, 0, 0, scale, 0],
+          tilt,
+        );
+      };
+    }
+    return {
+      width: viewportRect.width,
+      height: viewportRect.height,
+      drone: slot('.drone', 192),
+      walker: slot('.walker', 216),
+      arm: slot('.arm', 180),
+      rover: slot('.rover', 170),
+      mobile: matchMedia('(max-width:760px)').matches,
+    };
+  }
+  let view: ReturnType<typeof layout>;
+  function resize() {
+    car.style.transform = '';
+    view = layout();
+    const ratio = Math.min(
+      2,
+      Math.max(1.5, devicePixelRatio),
+      Math.sqrt(3300000 / (view.width * view.height)),
+    );
+    const w = Math.round(view.width * ratio),
+      h = Math.round(view.height * ratio);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    needsLayout = false;
+  }
+
+  function draw(s: Studio, t: number, dt: number) {
+    const { width, height, mobile } = view;
+    const flight = view.drone(96, 86, 0.235);
+    const a = (t * 2 * Math.PI) / 9.4 - 0.86;
+    const range = flight[0] * (mobile ? 53 : 61);
+    flight[3] += range * sin(a);
+    flight[7] += flight[0] * (5.2 * sin(2.7 * t) + 3.7 * cos(1.45 * t));
+    drone(
+      s,
+      yaw(flight, -0.21 + 0.26 * cos(a + 0.8)),
+      t,
+      0.104 * sin(a) - 0.033 * cos(a),
+    );
+    walker(s, view.walker(108, 27, 0.22), t);
+    arm(s, view.arm(76, 16, 0.25), t);
+
+    const base = view.rover(85, 16, 0.18);
+    const size = base[0];
+    const length = width + 170 * size;
+    // Keep the same fraction of the lane when the mobile address bar moves.
+    const speed = 131;
+    laneProgress = (laneProgress + (dt * speed * size) / length) % 1;
+    const center =
+      ((laneProgress + (mobile ? 0.4 : 0.68)) % 1) * length - 85 * size;
+    car.style.transform = `translateX(${center - base[3]}px)`;
+    base[3] = center;
+    rover(s, base, t, t * speed);
+    s.present(width, height, t);
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = last = 0;
+  }
+  function still() {
+    stop();
+    canvas.classList.remove('live');
+    stage.classList.remove('live');
+    car.style.transform = '';
+  }
+  function tick(now: number) {
+    if (!studio) return;
+    const dt = last ? Math.min(65, now - last) / 1000 : 0;
+    elapsed += dt;
+    last = now;
+    if (needsLayout) resize();
+    draw(studio, elapsed, dt);
+    if (!canvas.classList.contains('live')) {
+      stage.classList.add('live');
+      canvas.classList.add('live');
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (reduced.matches) return still();
+    if (!visible || document.hidden) return stop();
+    if (frame) return;
+    if (!studio) {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+      if (!gl || gl.isContextLost()) return;
+      try {
+        studio = renderer(gl);
+      } catch (error) {
+        console.warn('Using static robot illustrations', error);
+        return;
+      }
+    }
+    needsLayout = true;
+    frame = requestAnimationFrame(tick);
+  }
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    studio = undefined;
+    still();
+  });
+  canvas.addEventListener('webglcontextrestored', sync);
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  const observer = new ResizeObserver(() => {
+    needsLayout = true;
+  });
+  observer.observe(stage);
+  observer.observe(canvas);
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.intersectionRatio >= 0.001;
+      sync();
+    },
+    { threshold: [0, 0.001] },
+  ).observe(canvas);
+</script>
 
 <style>
   .lead-figure {
     display: grid;
   }
   .robot-stage {
-    container-type: size;
-    isolation: isolate;
     position: relative;
-    width: 100%;
+    display: grid;
     min-height: 0;
+    width: 100%;
   }
-
+  .robots {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
   .flight,
   .ground {
-    display: contents;
-  }
-  .robot-stage > div > div {
     position: absolute;
+    inset: 0;
+    container-type: size;
   }
-  picture {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .robot-stage img {
+    position: absolute;
+    max-width: none;
   }
-  picture img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  .live img,
+  .robots:not(.live) {
+    opacity: 0;
   }
   .drone {
-    width: 37%;
-    height: 26%;
-    left: 29%;
-    top: calc(1% - var(--hero-padding));
-  }
-  .arm {
-    left: 58%;
-    top: 32%;
-    width: 42%;
-    height: 37%;
+    width: min(55cqw, 36cqh);
+    aspect-ratio: 192/144;
+    left: 51%;
+    top: calc(13% - var(--hero-padding) * 0.5);
+    translate: -50% -50%;
   }
   .walker {
-    left: 15%;
-    top: 55%;
+    width: min(70cqw, 55cqh);
+    aspect-ratio: 216/152;
+    left: 18%;
+    top: 59%;
     translate: -50% -50%;
-    aspect-ratio: 2 / 3;
-    /* Leave an open circle inside the path, even when the head points down. */
-    --radius: min(24cqw, 17cqh);
-    width: calc(var(--radius) * 0.92);
   }
-  @media (min-width: 1051px) and (min-aspect-ratio: 17/10) {
-    .drone {
-      height: 23%;
-    }
-    .walker {
-      top: 51%;
-    }
+  .arm {
+    width: min(58cqw, 46cqh);
+    aspect-ratio: 1;
+    left: 79%;
+    top: 54%;
+    translate: -50% -50%;
   }
-  @media (min-width: 1500px) {
-    .walker {
-      left: 16%;
-      --radius: 23cqw;
-    }
+  .lane {
+    position: absolute;
+    right: calc(-1 * var(--page-gutter));
+    bottom: calc(1px - var(--hero-padding));
+    width: 100vw;
+    height: var(--lane-height);
+    overflow: clip;
+    pointer-events: none;
   }
-  @media (min-width: 761px) and (max-width: 1050px) {
-    .walker {
-      left: 18%;
-      --radius: 22cqw;
-    }
+  .rover {
+    height: 100%;
+    width: auto;
+    aspect-ratio: 170/148;
+    left: 68%;
+    translate: -32% 0;
+    pointer-events: auto;
   }
   @media (max-width: 760px) {
-    /* The hero contains the flight lane. Only the ground scene takes up
-       a grid row below the copy. */
     .lead-figure,
     .robot-stage {
       position: static;
     }
-    .robot-stage {
-      container-type: normal;
-      display: grid;
-    }
-    .flight,
-    .ground {
-      display: block;
-      container-type: size;
-    }
     .flight {
-      position: absolute;
       inset: 0 auto auto var(--page-gutter);
       width: 44%;
       height: var(--flight-height);
-      pointer-events: none;
     }
     .ground {
       position: relative;
     }
     .drone {
-      top: -2%;
-      height: 78%;
-      width: min(58%, 86cqh);
-      left: 27%;
-      pointer-events: auto;
+      width: min(72cqw, 114cqh);
+      top: 52%;
+      left: 50%;
+    }
+    .walker {
+      left: 25%;
+      top: 37%;
+      width: min(54cqw, 85cqh);
     }
     .arm {
-      left: 61%;
-      width: 35%;
-      top: 16%;
-      height: 40%;
+      left: 78%;
+      top: 33%;
+      width: min(42cqw, 61cqh);
     }
-    .walker {
-      left: 26%;
-      top: 35%;
-      --radius: min(16cqw, 18cqh);
+    .lane {
+      height: 32%;
     }
-  }
-  .rover {
-    inset: 71% 0 0 28%;
-  }
-  .rover picture {
-    width: 38cqw;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .drone {
-      animation: fly 13s ease-in-out infinite;
-    }
-    .drone picture {
-      animation: hover-flight 2.6s ease-in-out infinite;
-    }
-    .walker {
-      --stride: 1760ms;
-      animation: orbit-sectors calc(6 * var(--stride)) steps(6) infinite;
-    }
-    .walker picture {
-      overflow: clip;
-      animation: walk-pair var(--stride) ease-in-out infinite;
-    }
-    .walker picture img {
-      width: 1600%;
-      max-width: none;
-      animation: walk-frames var(--stride) steps(16) infinite;
-    }
-    /* Align the clipping lane with the viewport edges, outside the text. */
     .rover {
-      inset: auto calc(-1 * max(4vw, (100vw - var(--measure)) / 2))
-        calc(1px - var(--hero-padding)) auto;
-      width: 100vw;
-      pointer-events: none;
-      height: var(--lane-height);
-      container-type: inline-size;
-      overflow: clip;
-    }
-    .rover picture {
-      width: auto;
-      aspect-ratio: 312 / 306;
-      /* All 16 frames have at least five transparent rows below the wheels. */
-      translate: 0 calc(100% * 5 / 306);
-      pointer-events: auto;
-      animation: drive 13s linear -8.6s infinite;
-    }
-    @media (max-width: 760px) {
-      .rover {
-        right: calc(-1 * var(--page-gutter));
-        height: 28%;
-      }
-      .rover picture {
-        animation-duration: 8s;
-        animation-delay: -3.2s;
-      }
-    }
-    @keyframes drive {
-      from {
-        transform: translateX(-100%);
-      }
-      to {
-        transform: translateX(100cqw);
-      }
-    }
-    /* Each sector starts exactly where the previous pair of steps ended. */
-    @keyframes orbit-sectors {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(-360deg);
-      }
-    }
-    @keyframes walk-frames {
-      to {
-        transform: translateX(-100%);
-      }
-    }
-    /* One frame spans 6.25%. Hold for foot contact and the standing frames. */
-    @keyframes walk-pair {
-      0%,
-      12.5% {
-        transform: rotate(0deg) translateY(var(--radius));
-      }
-      37.5%,
-      43.75% {
-        transform: rotate(-30deg) translateY(var(--radius));
-      }
-      75%,
-      100% {
-        transform: rotate(-60deg) translateY(var(--radius));
-      }
-    }
-    @keyframes fly {
-      0%,
-      100% {
-        transform: translate(-15cqw, 1cqh) rotate(-4deg);
-      }
-      24% {
-        transform: translate(9cqw, -1cqh) rotate(6deg);
-      }
-      42% {
-        transform: translate(34cqw, 3cqh) rotate(2deg);
-      }
-      58% {
-        transform: translate(27cqw, 0) rotate(-7deg);
-      }
-      78% {
-        transform: translate(-21cqw, 4cqh) rotate(-6deg);
-      }
-      87% {
-        transform: translate(-26cqw, 2cqh) rotate(3deg);
-      }
-    }
-    @keyframes hover-flight {
-      0%,
-      100% {
-        transform: translateY(-4px) rotate(-1deg);
-      }
-      50% {
-        transform: translateY(6px) rotate(1deg);
-      }
+      left: 40%;
+      translate: -60% 0;
     }
   }
 </style>
